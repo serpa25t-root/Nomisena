@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}NOMISENA v4 - Desprendible
+
+{% block frames %}
+<div id="f-desprendible" class="frame no-print active" aria-labelledby="f-desprendible-label"><!-- Desprendible -->
+  <div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div></div></div>
+
+<div id="f-personal" class="frame no-print" aria-labelledby="f-personal-label"><!-- Personal -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Personal</h1></div></div>
+  <p>Datos del trabajador para el desprendible.</p></div>
+
+<div id="f-empresa" class="frame no-print" aria-labelledby="f-empresa-label"><!-- Empresa -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Parámetros de la Empresa</h1></div></div>
+  <p>Información empresarial para el desprendible.</p></div>
+
+<div id="f-nomina" class="frame no-print" aria-labelledby="f-nomina-label"><!-- Nómina -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Nómina</h1></div></div>
+  <p>Periodo liquidado.</p></div>
+
+<div id="f-prestaciones" class="frame no-print" aria-labelledby="f-prestaciones-label"><!-- Prestaciones -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones Sociales</h1></div></div>
+  <button class="btn btn-blue" onclick="verPrestaciones()">Ver Prestaciones</button></div>
+
+<div id="f-liquidacion" class="frame no-print" aria-labelledby="f-liquidacion-label"><!-- Liquidación -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Liquidación Definitiva</h1></div></div>
+  <button class="btn btn-blue" onclick="verLiquidacion()">Ver Liquidación</button></div>
+
+<div id="f-ejemplo" class="frame" aria-labelledby="f-ejemplo-label"><!-- Ejemplo Guiado -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Ejemplo Guiado</h1></div></div>
+  <p>Ejemplo de desprendible de pago.</p></div>
+
+<div id="f-normas" class="frame" aria-labelledby="f-normas-label"><!-- Normas -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Normas y Criterios</h1></div></div>
+  <p>Normas aplicables a la emisión de desprendibles.</p></div>

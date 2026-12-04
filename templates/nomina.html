@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}NOMISENA v4 - Nómina
+
+{% block frames %}
+<div id="f-nomina" class="frame active" aria-labelledby="f-nomina-label"><!-- Nómina -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Nómina</h1></div></div>
+  <div class="fila ent"><label class="lbl">Seleccionar Empleado</label><select id="empleado-select" class="inp"><option value="">-- Seleccionar --</option></select></div>
+  <div class="fila ent"><label class="lbl">Mes</label><select id="mes-select" class="inp"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div>
+  <div class="fila ent"><label class="lbl">Año</label><select id="anio-select" class="inp"><option value="2026">2026</option><option value="2025">2025</option></select></div>
+  <div class="fila ent no-print"><button class="btn btn-blue" onclick="calcularNomina()">Calcular Nómina</button><button class="btn-gray" onclick="ir('inicio')">Inicio</button></div></div>
+
+<div id="f-personal" class="frame no-print" aria-labelledby="f-personal-label"><!-- Personal -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Personal</h1></div></div>
+  <p>Empleados disponibles para el cálculo.</p></div>
+
+<div id="f-empresa" class="frame no-print" aria-labelledby="f-empresa-label"><!-- Empresa -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Parámetros de la Empresa</h1></div></div>
+  <p>Parámetros necesarios para el cálculo.</p></div>
+
+<div id="f-desprendible" class="frame no-print" aria-labelledby="f-desprendible-label"><!-- Desprendible -->
+  <div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div></div></div>
+
+<div id="f-prestaciones" class="frame no-print" aria-labelledby="f-prestaciones-label"><!-- Prestaciones -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones Sociales</h1></div></div>
+  <button class="btn btn-blue" onclick="calcularPrestaciones()">Calcular Prestaciones</button></div>
+
+<div id="f-liquidacion" class="frame no-print" aria-labelledby="f-liquidacion-label"><!-- Liquidación -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Liquidación Definitiva</h1></div></div>
+  <button class="btn btn-blue" onclick="iniciarLiquidacion()">Iniciar Liquidación</button></div>
+
+<div id="f-ejemplo" class="frame" aria-labelledby="f-ejemplo-label"><!-- Ejemplo Guiado -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Ejemplo Guiado</h1></div></div>
+  <p>Paso a paso para el cálculo de nómina completa.</p></div>
+
+<div id="f-normas" class="frame" aria-labelledby="f-normas-label"><!-- Normas -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Normas y Criterios</h1></div></div>
+  <p>Reglas de cálculo y aportes obligatorios.</p></div>

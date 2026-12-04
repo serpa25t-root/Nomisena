@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Nomisena · Empleados{% endblock %}
+
+{% block frames %}
+<div class="frame active" aria-labelledby="empleado-registro-label"><!-- Empleados -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h1 class="pt">Registro de Empleado</h1></div></div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px">
+
+    <!-- Fila 1: Identificación | Nombre completo -->
+    <div class="fila ent">
+      <label class="lbl">Identificación *</label>
+      <input type="text" id="emp-documento" class="inp" maxlength="20" required/>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Nombre completo *</label>
+      <input type="text" id="emp-nombre" class="inp" required/>
+    </div>
+
+    <!-- Fila 2: Cargo | Salario -->
+    <div class="fila ent">
+      <label class="lbl">Cargo</label>
+      <select id="cargo-select" class="inp" onchange="alCambiarCargo(this.value)" style="width:100%">
+        <option value="">-- Seleccione cargo --</option>
+        <option value="ADMINISTRATIVO">📋 Administrativo - Gestión y oficina</option>
+        <option value="OPERATIVO">🛠️ Operativo - Producción y campo</option>
+        <option value="GERENTE">👔 Gerente - Dirección y administración</option>
+        <option value="AUXILIAR">🗂️ Auxiliar - Apoyo operativo</option>
+        <option value="SUPERVISOR">👁️ Supervisor - Supervisión y control</option>
+        <option value="DIRECTOR">🎯 Director - Gestión integral</option>
+        <option value="MANUAL">✍️ Otro cargo (manual)</option>
+      </select>
+      <input type="text" id="cargo-manual" class="inp inp-sm" placeholder="Escriba el cargo manualmente" style="width:100%; margin-top:6px; display:none"/>
+      <div id="funciones-list" style="margin-top:8px; font-size:12px; color:var(--mut); min-height:32px"></div>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Salario mensual o apoyo *</label>
+      <input type="number" id="emp-salario" step="1000" class="inp" required/>
+    </div>
+
+    <!-- Fila 3: Actividad económica (CIIU) | Riesgo ARL -->
+    <div class="fila ent">
+      <label class="lbl">Actividad económica (CIIU)</label>
+      <input type="text" id="ciiu-buscar" class="inp inp-sm" placeholder="Buscar código o nombre..." oninput="filtrarCIIU(this.value)" style="width:100%"/>
+      <select id="ciiu-seleccionado" class="inp inp-sm" style="width:100%; margin-top:6px">
+        <option value="">-- Seleccione CIIU --</option>
+      </select>
+      <small id="ciiu-resultado" style="font-size:11px; color:var(--mut); display:block"></small>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Riesgo ARL</label>
+      <select id="emp-riesgo" class="inp" style="width:100%">
+        <option value="Riesgo I">Riesgo I</option>
+        <option value="Riesgo II">Riesgo II</option>
+        <option value="Riesgo III">Riesgo III</option>
+        <option value="Riesgo IV">Riesgo IV</option>
+        <option value="Riesgo V">Riesgo V</option>
+      </select>
+    </div>
+
+    <!-- Fila 4: Tipo | Tipo de contrato -->
+    <div class="fila ent">
+      <label class="lbl">Tipo</label>
+      <select id="emp-tipo" class="inp" style="width:100%">
+        <option value="Administrativo">Administrativo</option>
+        <option value="Operativo">Operativo</option>
+      </select>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Tipo de contrato</label>
+      <select id="contrato-select" class="inp" onchange="alCambiarContrato(this.value)" style="width:100%">
+        <option value="INDEFINIDO">∞ Contrato Indefinido - Sin fecha de término determinada</option>
+        <option value="FIJO">⏳ Contrato a Término Fijo - Máximo 4 años por escrito</option>
+        <option value="OBRA">🏗️ Contrato de Obra o Labor - Por ejecución de obra determinada</option>
+        <option value="APRENDIZAJE">📚 Contrato de Aprendizaje - Formación con apoyos</option>
+        <option value="OCASIONAL">⚡ Contrato Ocasional o Accidental - Situaciones temporales</option>
+        <option value="PRESTACION">🤝 Prestación de Servicios</option>
+        <option value="OTRO">✍️ Otro / Personalizado</option>
+      </select>
+      <label class="lbl" style="margin-top:8px">Tipo de contrato manual (opcional)</label>
+      <input type="text" id="contrato-manual" class="inp inp-sm" placeholder="Si no está en la lista, escríbalo aquí" style="width:100%; margin-top:6px" oninput="alEscribirContrato(this.value)"/>
+      <small id="contrato-desc" style="font-size:11px; color:var(--mut); display:block; margin-top:4px">Si escribe aquí, se usa en lugar del desplegable.</small>
+    </div>
+
+    <!-- Fila 5: Fecha de ingreso | Fin del contrato -->
+    <div class="fila ent">
+      <label class="lbl">Fecha de ingreso *</label>
+      <input type="date" id="emp-fecha-ingreso" class="inp"/>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Fin del contrato o de la obra</label>
+      <input type="date" id="emp-fecha-fin" class="inp"/>
+    </div>
+
+    <!-- Fila 6: Día de descanso | Auxilio -->
+    <div class="fila ent">
+      <label class="lbl">Día de descanso obligatorio</label>
+      <select id="emp-dia-descanso" class="inp" style="width:100%">
+        <option value="0">Domingo</option>
+        <option value="1">Lunes</option>
+        <option value="2">Martes</option>
+        <option value="3">Miércoles</option>
+        <option value="4">Jueves</option>
+        <option value="5">Viernes</option>
+        <option value="6">Sábado</option>
+      </select>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Auxilio</label>
+      <select id="emp-aux-modo" class="inp" style="width:100%">
+        <option value="auto">Transporte según salario</option>
+        <option value="no">No aplica (transporte de la empresa o vive en el sitio)</option>
+        <option value="conectividad">Conectividad, por teletrabajo</option>
+      </select>
+    </div>
+
+    <!-- Fila 7: Salario integral -->
+    <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="emp-integral"/>Salario integral</label>
+  </div>
+
+  <!-- Seguridad social -->
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px;margin-top:16px">
+    <div class="fila ent">
+      <label class="lbl">EPS</label>
+      <input type="text" id="emp-eps" class="inp" placeholder="Ej. EPS Modelo"/>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Fondo Pensión</label>
+      <input type="text" id="emp-fondo" class="inp" placeholder="Ej. Prima"/>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">Caja de Compensación</label>
+      <input type="text" id="emp-caja" class="inp" placeholder="Ej. Caja Compensación"/>
+    </div>
+    <div class="fila ent">
+      <label class="lbl">ARL</label>
+      <input type="text" id="emp-arl" class="inp" placeholder="Ej. ARL Modelo"/>
+    </div>
+  </div>
+
+  <div class="fila ent no-print" style="margin-top:16px">
+    <button class="btn btn-blue" onclick="guardarTrabajador()">💾 Guardar Empleado</button>
+    <button class="btn-gray" onclick="ir('inicio')">Inicio</button>
+  </div></div>
+{% endblock %}

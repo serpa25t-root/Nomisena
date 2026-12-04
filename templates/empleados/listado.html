@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Nomisena · Empleados{% endblock %}
+
+{% block frames %}
+<div class="frame active" aria-labelledby="empleado-list-label"><!-- Empleados -->
+  <div class="fila ent" style="margin-bottom:12px">
+    <div class="ph" style="margin-bottom:0">
+      <div class="pi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div>
+        <h1 class="pt" id="empleado-list-label">Empleados</h1>
+        <p style="font-size:12px;color:var(--mut);margin-top:2px">Gestión del personal registrado</p>
+      </div>
+    </div>
+    <a class="btn" href="{% url 'empleado_registro' %}">+ Nuevo empleado</a>
+  </div>
+
+  {% if messages %}
+  <div class="mensajes">
+    {% for m in messages %}
+      <div class="alert-{% if m.tags == 'error' %}mal{% else %}info{% endif %}">{{ m }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="card">
+      <div class="cl">Total empleados</div>
+      <div class="cv">{{ total }}</div>
+      <div class="cb" style="background:var(--azul-c)"></div>
+    </div>
+    <div class="card">
+      <div class="cl">Activos</div>
+      <div class="cv" style="color:var(--verde)">{{ activos }}</div>
+      <div class="cb" style="background:var(--verde)"></div>
+    </div>
+    <div class="card">
+      <div class="cl">Retirados</div>
+      <div class="cv" style="color:var(--rojo)">{{ retirados }}</div>
+      <div class="cb" style="background:var(--rojo)"></div>
+    </div>
+  </div>
+
+  <form method="get" class="sb" role="search">
+    <div class="sbt">Buscar y filtrar</div>
+    <div class="g3" style="align-items:end">
+      <div>
+        <label class="lbl" for="{{ form_busqueda.query.id_for_label }}">Buscar</label>
+        {{ form_busqueda.query }}
+      </div>
+      <div>
+        <label class="lbl" for="{{ form_busqueda.tipo_contrato.id_for_label }}">Tipo de contrato</label>
+        {{ form_busqueda.tipo_contrato }}
+      </div>
+      <div>
+        <label class="lbl" for="{{ form_busqueda.retirado.id_for_label }}">Estado</label>
+        {{ form_busqueda.retirado }}
+      </div>
+    </div>
+    <div class="fila" style="margin-top:11px;justify-content:flex-end">
+      <a class="btn btn-gray" href="{% url 'empleado_listado' %}">Limpiar</a>
+      <button class="btn" type="submit">Filtrar</button>
+    </div>
+  </form>
+
+  {% if empleados %}
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Documento</th>
+          <th>Nombre</th>
+          <th>Cargo</th>
+          <th class="d">Salario</th>
+          <th>Contrato</th>
+          <th>Ingreso</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in empleados %}
+        <tr>
+          <td><strong>{{ e.documento }}</strong></td>
+          <td>{{ e.nombre }}</td>
+          <td>{{ e.cargo|default:"—" }}</td>
+          <td class="d">$ {{ e.salario_base|floatformat:"0g" }}</td>
+          <td>{{ e.get_tipo_contrato_display }}</td>
+          <td>{{ e.fecha_ingreso|date:"d/m/Y"|default:"—" }}</td>
+          <td>
+            {% if e.retirado %}
+              <span class="tag tr2">Retirado</span>
+            {% else %}
+              <span class="tag to">Activo</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;text-align:right">
+            <a class="btn btn-blue btn-sm" href="{% url 'empleado_editar' e.documento %}">Editar</a>
+            <form method="post" action="{% url 'empleado_borrar' e.documento %}" style="display:inline"
+                  onsubmit="return confirm('¿Eliminar a {{ e.nombre|escapejs }}?');">
+              {% csrf_token %}
+              <button class="btn btn-red btn-sm" type="submit">Borrar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="sb">
+    <p style="font-size:13px;color:var(--soft)">
+      No hay empleados registrados.
+      <a href="{% url 'empleado_registro' %}" style="color:var(--verde);font-weight:800">Agregue el primero</a>
+      para empezar a liquidar.
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

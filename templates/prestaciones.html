@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}NOMISENA v4 - Prestaciones
+
+{% block frames %}
+<div id="f-prestaciones" class="frame active" aria-labelledby="f-prestaciones-label"><!-- Prestaciones -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones Sociales</h1></div></div>
+  <div class="fila ent"><label class="lbl">Tipo</label><select class="inp">
+    <option value="prima">Prima</option>
+    <option value="cesantías">Cesantías</option>
+    <option value="intereses_cesantías">Intereses de Cesantías</option>
+    <option value="vacaciones">Vacaciones</option>
+  </select></div>
+  <div class="fila ent"><label class="lbl">Año</label><input type="number" step="1" class="inp" value="{{ anio }}"/></div>
+  <div class="fila ent no-print"><button class="btn btn-blue" onclick="calcularPrestaciones()">Calcular</button></div></div>
+
+<div id="f-personal" class="frame no-print" aria-labelledby="f-personal-label"><!-- Personal -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Personal</h1></div></div>
+  <p>Trabajadores incluidos en el cálculo.</p></div>
+
+<div id="f-empresa" class="frame no-print" aria-labelledby="f-empresa-label"><!-- Empresa -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Parámetros de la Empresa</h1></div></div>
+  <p>Datos empresarios para el cálculo de prestaciones.</p></div>
+
+<div id="f-nomina" class="frame no-print" aria-labelledby="f-nomina-label"><!-- Nómina -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Nómina</h1></div></div>
+  <p>Calculos de nómina previos.</p></div>
+
+<div id="f-desprendible" class="frame no-print" aria-labelledby="f-desprendible-label"><!-- Desprendible -->
+  <div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div></div></div>
+
+<div id="f-liquidacion" class="frame no-print" aria-labelledby="f-liquidacion-label"><!-- Liquidación -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Liquidación Definitiva</h1></div></div>
+  <button class="btn btn-blue" onclick="iniciarLiquidacion()">Liquidar</button></div>
+
+<div id="f-ejemplo" class="frame" aria-labelledby="f-ejemplo-label"><!-- Ejemplo Guiado -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Ejemplo Guiado</h1></div></div>
+  <p>Ejemplo de cálculo de prestaciones sociales.</p></div>
+
+<div id="f-normas" class="frame" aria-labelledby="f-normas-label"><!-- Normas -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Normas y Criterios</h1></div></div>
+  <p>Normativa del Subsidio de Cesantías, Intereses y Vacaciones.</p></div>

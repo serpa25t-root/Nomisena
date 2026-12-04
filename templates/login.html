@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}Iniciar sesión - NOMISENA{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+  <div class="auth-left">
+    <div class="auth-logo">
+      <svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--verde); margin-bottom: 20px;">
+        <path d="M12 3v18M5 9.5a4 4 0 1 0 0-7.5 4 4 0 0 0 0 7.5z"/>
+        <path d="M2 4h20v2H2V4zm0 6h20v2H2v-2zm0 6h20v2H2v-2z"/>
+      </svg>
+      <h1 style="color: var(--azul); font-family: 'Merriweather', serif; font-size: 2.5rem; font-weight: 700; margin: 10px 0 0;">NOMISENA</h1>
+      <p style="color: var(--texto); font-size: 1.1rem; margin: 10px 0 0;">NÓMINA COLOMBIANA · v4</p>
+    </div>
+    <div class="auth-tagline" style="margin-top: 40px; padding: 20px; background: var(--verde-bg); border-radius: 8px; border: 1px solid var(--verde-mid);">
+      <h2 style="color: var(--verde); font-size: 1.2rem; margin: 0;">Gestión empresarial y nómina integral</h2>
+      <p style="color: var(--mut); font-size: 0.9rem; margin: 8px 0 0;">Plataforma integral para la gestión de nómina, empleados y prestaciones sociales.</p>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card" style="margin-top: 80px;">
+      <div class="auth-header" style="text-align: center; margin-bottom: 30px;">
+        <h2 style="color: var(--azul); font-family: 'Merriweather', serif; font-size: 2rem; font-weight: 700; margin-bottom: 5px;">Bienvenido</h2>
+        <p style="color: var(--mut); font-size: 1rem; margin: 0;">Inicia sesión para acceder a NOMISENA</p>
+      </div>
+
+      <form method="POST" style="max-width: 380px;">
+        {% csrf_token %}
+        
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Correo electrónico</label>
+          <input type="email" name="email" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="usuario@empresa.com">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Contraseña</label>
+          <div style="position: relative;">
+            <input type="password" name="password" class="form-input" style="width: 100%; padding: 12px 14px 12px 44px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;">
+            <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--mut); font-size: 0.875rem;">🔒</span>
+            <button type="button" class="toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--mut); font-size: 0.875rem; cursor: pointer;" aria-label="Mostrar contraseña">✕</button>
+          </div>
+        </div>
+
+        <div class="form-check" style="margin-bottom: 20px;">
+          <input type="checkbox" class="form-check-input" id="recordar">
+          <label class="form-check-label" style="color: var(--mut); font-size: 0.875rem; cursor: pointer;" for="recordar">Recordar sesión</label>
+        </div>
+
+        <button type="submit" style="width: 100%; padding: 12px 24px; background: var(--verde); color: white; border: none; border-radius: 6px; font-family: 'Merriweather', serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: background 0.2s; margin-bottom: 20px;">
+          Iniciar sesión
+        </button>
+
+        <div style="border-top: 1px solid var(--borde); margin: 20px 0; padding-top: 20px;">
+          <span style="color: var(--mut); font-size: 0.875rem; vertical-align: middle;">¿No tienes una cuenta?</span>
+          <a href="{% url 'account_signup' %}" style="color: var(--azul); font-size: 0.875rem; text-decoration: underline; margin-left: 6px;">Regístrate</a>
+        </div>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--borde); display: flex; justify-content: center; gap: 12px;">
+          <a href="#" class="auth-google-btn" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: #ffffff; border: 1px solid #ccc; border-radius: 6px; color: #202124; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: border-color 0.2s;">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="color: #ea4335;">
+              <path d="M22.54 12.32c-.18-.33-.46-.55-.77-.68l1.15-3.57c.06-.31.08-.63.08-.95 0-1.29-.77-1.95-1.07-2.35l-2.85-1.08c-.2-.1-.41-.15-.63-.13-.31.03-.52.15-.65.31L12 4l-2.33 2.06c-.13.28-.12.52.05.71l3.11 1.67.02.31c.06.31.03.62-.05.7l-1.83 5.32c-.22.66-.46 1.35-.7 2.05l-1.73-2.36c-.19-.27-.16-.52.08-.68l1.13-3.47c.24-.71.03-1.08-.28-1.22L12 .25l-4.22 4.33c-.44.5-.93.79-1.45.85-.77.07-1.13-.02-1.22-.31L3 12l1.68 4.36c.03.31.18.52.41.68l1.16 3.55c.03.18.12.31.23.38l3.42-1.05c.31-.1.53-.25.62-.41.12-.18.16-.37.12-.53L5.77 12l-1.38 2.75c-.05.19-.08.38-.08.52 0 .69.5 1.23 1.37 1.68l2.6 1.02c.52.2 1.05.2 1.56 0l2.6-1.02c.88-.35 1.33-1.01 1.3-1.75l-1.07-3.27c.05-.31.05-.62.02-.92M5.12 12c.07-.67.28-1.12.54-1.43l1.83-.85.12.22c.06.11.12.22.18.33l2.06 1.96c.14.28.16.45.16.65 0 .49-.37 1.02-.85 1.35L2.06 23.6c-.6 1.33-.08 2.82.83 3.48l1.86.81.13.18c.05.08.11.13.17.13l3.62-1.36c1.11.92 2.53 1.43 4.16 1.43 1.26 0 2.29-.31 3.11-.9l.88-4.17c.1-.28.12-.45.12-.55 0-.18-.02-.36-.07-.48l-3.26-1.07c-.77.04-1.26.65-1.3 1.15l-1.72 2.34c-.31.45-.57.79-.68.92l-1.16 3.55c-.03.31-.18.52-.41.68l-3.44 1.05c-.2.1-.41.2-.53.28l-3.18 1.15c-.31.45-.65.79-.81 1.02l1.71 2.32c.31.45.57.79.68.92l1.15 3.47c.11.31.18.52.23.57l3.58-.08c.31-.01.53-.13.62-.31.11-.18.11-.37.02-.53L12 22.75l8.53-2.14c.31-.08.48-.23.57-.32.11-.11.11-.23.02-.48L12 12z"/>
+            </svg>
+            Continuar con Google
+          </a>
+
+          <a href="{% url 'account_password_reset' %}" style="color: var(--azul); font-size: 0.875rem; text-decoration: underline;">¿Olvidaste tu contraseña?</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const passwordInput = document.querySelector('input[type="password"]');
+  const toggleBtn = document.querySelector('.toggle-password');
+  
+  if (toggleBtn && passwordInput) {
+    let isPassword = false;
+    toggleBtn.addEventListener('click', function() {
+      isPassword = !isPassword;
+      passwordInput.type = isPassword ? 'text' : 'password';
+      toggleBtn.textContent = isPassword ? '👁' : '✕';
+    });
+  }
+});
+</script>

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}Regístrate - NOMISENA{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+  <div class="auth-left">
+    <div class="auth-logo">
+      <svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--verde); margin-bottom: 20px;">
+        <path d="M12 3v18M5 9.5a4 4 0 1 0 0-7.5 4 4 0 0 0 0 7.5z"/>
+        <path d="M2 4h20v2H2V4zm0 6h20v2H2v-2zm0 6h20v2H2v-2z"/>
+      </svg>
+      <h1 style="color: var(--azul); font-family: 'Merriweather', serif; font-size: 2.5rem; font-weight: 700; margin: 10px 0 0;">NOMISENA</h1>
+      <p style="color: var(--texto); font-size: 1.1rem; margin: 10px 0 0;">NÓMINA COLOMBIANA · v4</p>
+    </div>
+    <div class="auth-tagline" style="margin-top: 40px; padding: 20px; background: var(--verde-bg); border-radius: 8px; border: 1px solid var(--verde-mid);">
+      <h2 style="color: var(--verde); font-size: 1.2rem; margin: 0;">Gestión empresarial y nómina integral</h2>
+      <p style="color: var(--mut); font-size: 0.9rem; margin: 8px 0 0;">Plataforma integral para la gestión de nómina, empleados y prestaciones sociales.</p>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card" style="margin-top: 80px;">
+      <div class="auth-header" style="text-align: center; margin-bottom: 30px;">
+        <h2 style="color: var(--azul); font-family: 'Merriweather', serif; font-size: 2rem; font-weight: 700; margin-bottom: 5px;">Regístrate</h2>
+        <p style="color: var(--mut); font-size: 1rem; margin: 0;">Crea tu cuenta para acceder a NOMISENA</p>
+      </div>
+
+      <form method="POST" style="max-width: 380px;">
+        {% csrf_token %}
+        
+        <div class="form-group" style="margin-bottom: 24px;">
+          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Correo electrónico</label>
+          <input type="email" name="email" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="usuario@empresa.com">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 24px;">
+          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Contraseña</label>
+          <input type="password" name="password1" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="••••••••••••">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 24px;">
+          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Confirmar contraseña</label>
+          <input type="password" name="password2" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="••••••••••••">
+        </div>
+
+        <button type="submit" style="width: 100%; padding: 12px 24px; background: var(--verde); color: white; border: none; border-radius: 6px; font-family: 'Merriweather', serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: background 0.2s; margin-bottom: 24px;">
+          Crear cuenta
+        </button>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--borde);">
+          <span style="color: var(--mut); font-size: 0.875rem; vertical-align: middle;">¿Ya tienes una cuenta?</span>
+          <a href="{% url 'account_login' %}" style="color: var(--azul); font-size: 0.875rem; text-decoration: underline; margin-left: 6px;">Inicia sesión</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

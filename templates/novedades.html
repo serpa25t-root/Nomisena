@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}NOMISENA v4 - Novedades
+
+{% block frames %}
+<div id="f-novedades" class="frame active" aria-labelledby="f-novedades-label"><!-- Novedades -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Novedades</h1></div></div>
+  <div class="fila ent"><label class="lbl">Tipo</label><select class="inp">
+    <option value="falta">Falta sin justa causa</option>
+    <option value="permiso_nr">Permiso o licencia no remunerada</option>
+    <option value="suspension">Suspensión disciplinaria</option>
+    <option value="perm_rem">Permiso o licencia remunerada</option>
+    <option value="vacaciones">Vacaciones</option>
+    <option value="inc_eg">Incapacidad por enfermedad general</option>
+    <option value="inc_arl">Incapacidad laboral ARL</option>
+    <option value="lic_mat">Licencia de maternidad o paternidad</option>
+    <option value="horas_desc">Horas no laboradas</option>
+  </select></div>
+  <div class="fila ent"><label class="lbl">Días u Horas</label><input type="text" class="inp"/></div>
+  <div class="fila ent"><label class="lbl">Valor</label><input type="number" step="100" class="inp"/></div>
+  <div class="fila ent no-print"><button class="btn btn-blue" onclick="agregarNovedad()">Agregar Novedad</button></div></div>
+
+<div id="f-personal" class="frame no-print" aria-labelledby="f-personal-label"><!-- Personal -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Personal</h1></div></div>
+  <p>Módulo de gestión de empleados.</p></div>
+
+<div id="f-empresa" class="frame no-print" aria-labelledby="f-empresa-label"><!-- Empresa -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Parámetros de la Empresa</h1></div></div>
+  <p>Configuración empresarial.</p></div>
+
+<div id="f-nomina" class="frame no-print" aria-labelledby="f-nomina-label"><!-- Nómina -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Cálculo de Nómina</h1></div></div>
+  <p>Incluye novedades en el cálculo.</p></div>
+
+<div id="f-desprendible" class="frame no-print" aria-labelledby="f-desprendible-label"><!-- Desprendible -->
+  <div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div></div></div>
+
+<div id="f-prestaciones" class="frame no-print" aria-labelledby="f-prestaciones-label"><!-- Prestaciones -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones Sociales</h1></div></div>
+  <button class="btn btn-blue" onclick="verPrestaciones()">Ver Prestaciones</button></div>
+
+<div id="f-liquidacion" class="frame no-print" aria-labelledby="f-liquidacion-label"><!-- Liquidación -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Liquidación Definitiva</h1></div></div>
+  <button class="btn btn-blue" onclick="verLiquidacion()">Ver Liquidación</button></div>
+
+<div id="f-ejemplo" class="frame" aria-labelledby="f-ejemplo-label"><!-- Ejemplo Guiado -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Ejemplo Guiado</h1></div></div>
+  <p>Cómo registrar y categorizar novedades.</p></div>
+
+<div id="f-normas" class="frame" aria-labelledby="f-normas-label"><!-- Normas -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Normas y Criterios</h1></div></div>
+  <p>Tipos de novedades y sus implicaciones financieras.</p></div>

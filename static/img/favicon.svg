@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nomisena">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a3a6b"/>
+      <stop offset="0.55" stop-color="#1f5e7a"/>
+      <stop offset="1" stop-color="#1a8a2e"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect width="64" height="32" rx="15" fill="url(#shine)"/>
+  <rect x="17" y="16" width="7" height="32" rx="2.5" fill="#ffffff"/>
+  <rect x="40" y="16" width="7" height="32" rx="2.5" fill="#ffffff"/>
+  <polygon points="24,16 31,16 47,48 40,48" fill="#ffffff"/>
+  <circle cx="51" cy="13" r="3.2" fill="#2db340"/>
+</svg>

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}NOMISENA v4 - Personal{% endblock %}
+
+{% block frames %}
+<div id="f-personal" class="frame active" aria-labelledby="f-personal-label"><!-- Personal -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Personal</h1></div></div>
+  <div class="fila ent"><label class="lbl">Documento</label><input type="text" class="inp" maxlength="20" required/></div>
+  <div class="fila ent"><label class="lbl">Nombres</label><input type="text" class="inp" required/></div>
+  <div class="fila ent"><label class="lbl">Cargo</label><input type="text" class="inp" placeholder="Ej. Contador General"/></div>
+  <div class="fila ent"><label class="lbl">Salario Base</label><input type="number" step="1000" class="inp" required/></div>
+  <div class="fila ent"><label class="lbl">EPS</label><input type="text" class="inp" placeholder="Ej. EPS Modelo"/></div>
+  <div class="fila ent"><label class="lbl">Fondo Pensión</label><input type="text" class="inp" placeholder="Ej. Prima"/></div>
+  <div class="fila ent"><label class="lbl">Caja de Compensación</label><input type="text" class="inp" placeholder="Ej. Caja Compensación"/></div>
+  <div class="fila ent"><label class="lbl">ARL</label><input type="text" class="inp" placeholder="Ej. ARL Modelo"/></div>
+  <div class="fila ent">
+    <label class="lbl">Tipo Contrato</label>
+    <select class="inp">
+      <option value="CC">CC - Contrato de Trabajo</option>
+      <option value="AP">AP - Aprendiz</option>
+      <option value="OT">OT - Otro</option>
+    </select>
+  </div>
+  <div class="fila ent"><label class="lbl">Fecha Ingreso</label><input type="date" class="inp"/></div>
+  <div class="fila ent no-print"><button class="btn btn-blue" onclick="guardarTrabajador()">Guardar Trabajador</button><button class="btn-gray" onclick="ir('inicio')">Inicio</button></div></div>
+
+<div id="f-empresa" class="frame no-print" aria-labelledby="f-empresa-label"><!-- Empresa -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Parámetros de la Empresa</h1></div></div>
+  <p>Configure los parámetros empresariales en el módulo correspondiente.</p></div>
+
+<div id="f-novedades" class="frame no-print" aria-labelledby="f-novedades-label"><!-- Novedades -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Novedades</h1></div></div>
+  <p>Registro de ausencias, licencias e incapacidades.</p></div>
+
+<div id="f-nomina" class="frame no-print" aria-labelledby="f-nomina-label"><!-- Nómina -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Cálculo de Nómina</h1></div></div>
+  <p>Seleccione un trabajador y periodo para calcular.</p></div>
+
+<div id="f-desprendible" class="frame no-print" aria-labelledby="f-desprendible-label"><!-- Desprendible -->
+  <div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div></div></div>
+
+<div id="f-prestaciones" class="frame no-print" aria-labelledby="f-prestaciones-label"><!-- Prestaciones -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones Sociales</h1></div></div>
+  <button class="btn btn-blue" onclick="verPrestaciones()">Ver Prestaciones</button></div>
+
+<div id="f-liquidacion" class="frame no-print" aria-labelledby="f-liquidacion-label"><!-- Liquidación -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Liquidación Definitiva</h1></div></div>
+  <button class="btn btn-blue" onclick="verLiquidacion()">Ver Liquidación</button></div>
+
+<div id="f-ejemplo" class="frame" aria-labelledby="f-ejemplo-label"><!-- Ejemplo Guiado -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Ejemplo Guiado</h1></div></div>
+  <p>Pasos para registrar un trabajador y calcular su nómina.</p></div>
+
+<div id="f-normas" class="frame" aria-labelledby="f-normas-label"><!-- Normas -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Normas y Criterios</h1></div></div>
+  <p>Relegaciones legales de contrato y prestaciones.</p></div>
+{% endblock %}

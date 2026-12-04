@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}NOMISENA v4 - Empresa
+
+{% block frames %}
+<div id="f-empresa" class="frame" aria-labelledby="f-empresa-label"><!-- Empresa -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Parámetros de la Empresa</h1></div></div>
+  <div class="fila ent"><label class="lbl">Razón Social</label><input type="text" readonly/></div>
+  <div class="fila ent"><label class="lbl">NIT</label><input type="text" readonly/></div>
+  <div class="fila ent"><label class="lbl">Año</label><input type="number" min="2020" max="2030" readonly/></div>
+  <div class="fila ent"><label class="lbl">Exonerada</label><select><option value="SI">SI</option><option value="NO">NO</option></select></div>
+  <div class="fila ent"><label class="lbl">Aporte Cesantías</label><input type="number" step="0.01" readonly/></div>
+  <div class="fila ent"><label class="lbl">Aporte SENA</label><input type="number" step="0.01" readonly/></div>
+  <div class="fila ent"><label class="lbl">Aporte ICBF</label><input type="number" step="0.01" readonly/></div>
+  <div class="fila ent"><label class="lbl">Aporte Pensión</label><input type="number" step="0.01" readonly/></div>
+  <div class="fila ent"><label class="lbl">Aporte Salud Empresa</label><input type="number" step="0.01" readonly/></div>
+  <div class="fila ent"><label class="lbl">Aporte Salud Empleado</label><input type="number" step="0.01" readonly/></div>
+  <div class="fila ent no-print"><button class="btn btn-blue" onclick="guardar()">Guardar Parámetros</button><button class="btn-gray" onclick="ir('inicio')">Inicio</button></div></div>
+</div>
+
+<div id="f-personal" class="frame no-print" aria-labelledby="f-personal-label"><!-- Personal (sin datos en esta vista) -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Personal</h1></div></div>
+  <p>Use el módulo de empleados para registrar trabajadores.</p></div>
+
+<div id="f-novedades" class="frame no-print" aria-labelledby="f-novedades-label"><!-- Novedades -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Novedades</h1></div></div>
+  <p>Gestión de ausencias, licencias e incapacidades.</p></div>
+
+<div id="f-nomina" class="frame no-print" aria-labelledby="f-nomina-label"><!-- Nómina -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Cálculo de Nómina</h1></div></div>
+  <p>Seleccione empleado, periodo y genere el cálculo.</p></div>
+
+<div id="f-desprendible" class="frame no-print" aria-labelledby="f-desprendible-label"><!-- Desprendible -->
+  <div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div></div></div>
+
+<div id="f-prestaciones" class="frame no-print" aria-labelledby="f-prestaciones-label"><!-- Prestaciones -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones Sociales</h1></div></div>
+  <button class="btn btn-blue" onclick="calcularPrestaciones()">Calcular Prestaciones</button></div>
+
+<div id="f-liquidacion" class="frame no-print" aria-labelledby="f-liquidacion-label"><!-- Liquidación -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Liquidación Definitiva</h1></div></div>
+  <button class="btn btn-blue" onclick="iniciarLiquidacion()">Liquidar</button></div>
+
+<div id="f-ejemplo" class="frame" aria-labelledby="f-ejemplo-label"><!-- Ejemplo Guiado -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Ejemplo Guiado</h1></div></div>
+  <p>Este módulo lo guiará través del proceso de registro y cálculo.</p></div>
+
+<div id="f-normas" class="frame" aria-labelledby="f-normas-label"><!-- Normas -->
+  <div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Normas y Criterios</h1></div></div>
+  <p>Todas las reglas legales aplicables a la nómina colombiana.</p></div>
