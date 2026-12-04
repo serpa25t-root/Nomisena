@@ -298,19 +298,71 @@ function alEscribirContrato(valor){
   }
 }
 
-function buscarCIIUModal(term){
-  var sel=document.getElementById('e-ciiu');
-  var res=document.getElementById('e-ciiu-res');
-  if(!sel) return;
+function _ciiuMatches(term){
   var t=(term||'').toLowerCase().trim();
-  var base='<option value="">-- Seleccione CIIU --</option>';
-  var keys=Object.keys(CATALOGOS.ciiu);
-  var matches;
-  if(t.length<1){ matches=keys.filter(function(k){return k.indexOf('.')===-1;}).slice(0,30); }
-  else { matches=keys.filter(function(k){ return k.toLowerCase().indexOf(t)!==-1 || String(CATALOGOS.ciiu[k]).toLowerCase().indexOf(t)!==-1; }).slice(0,50); }
-  sel.innerHTML=base;
-  matches.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k+' - '+CATALOGOS.ciiu[k];sel.appendChild(o);});
-  if(res) res.textContent=matches.length+' resultado(s)';
+  var keys=Object.keys(CATALOGOS.ciiu||{});
+  if(!t) return keys.filter(function(k){return k.indexOf('.')===-1;}).slice(0,30);
+  var out=[];
+  keys.forEach(function(k){
+    var nombre=String(CATALOGOS.ciiu[k]||'');
+    var cod=String(k);
+    var hay = cod.toLowerCase().indexOf(t)!==-1 || nombre.toLowerCase().indexOf(t)!==-1;
+    if(hay) out.push({codigo:cod,nombre:nombre,score:(cod.toLowerCase().indexOf(t)===0?0:1)});
+  });
+  out.sort(function(a,b){return a.score-b.score || a.codigo.localeCompare(b.codigo);});
+  return out.slice(0,40);
+}
+function seleccionarCIIU(codigo,nombre){
+  var hid=document.getElementById('e-ciiu');
+  var inp=document.getElementById('e-ciiu-buscar');
+  var lista=document.getElementById('e-ciiu-lista');
+  var res=document.getElementById('e-ciiu-res');
+  if(hid) hid.value=codigo||'';
+  if(inp) inp.value=codigo? (codigo+' - '+nombre) : '';
+  if(lista){ lista.style.display='none'; lista.innerHTML=''; }
+  if(res) res.textContent = codigo ? ('Seleccionado: '+codigo) : '';
+}
+function buscarCIIUModal(term){
+  var lista=document.getElementById('e-ciiu-lista');
+  var res=document.getElementById('e-ciiu-res');
+  var hid=document.getElementById('e-ciiu');
+  if(!lista) return;
+  var t=(term||'').trim();
+  if(hid) hid.value = t; // permite escribir manual; se reemplaza al seleccionar
+  var matches=_ciiuMatches(t);
+  if(!matches.length){
+    lista.style.display='block';
+    lista.innerHTML='<div style="padding:10px 12px;font-size:12px;color:var(--mut)">Sin resultados para "'+escCiiu(t)+'"</div>';
+    if(res) res.textContent='0 resultado(s)';
+    return;
+  }
+  lista.style.display='block';
+  lista.innerHTML=matches.map(function(m){
+    var cod=m.codigo||m;
+    var nombre=m.nombre||CATALOGOS.ciiu[cod]||'';
+    var label=(cod+' - '+nombre);
+    return '<button type="button" class="ciiu-opt" data-cod="'+escCiiu(cod)+'" data-nom="'+escCiiu(nombre)+'" style="display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid #eef2ee;background:#fff;cursor:pointer;font-size:12px;color:var(--texto)">'+escCiiu(label)+'</button>';
+  }).join('');
+  if(res) res.textContent=matches.length+' resultado(s). Clic para seleccionar.';
+  lista.querySelectorAll('.ciiu-opt').forEach(function(btn){
+    btn.addEventListener('mousedown', function(ev){ ev.preventDefault(); seleccionarCIIU(this.getAttribute('data-cod'), this.getAttribute('data-nom')); });
+    btn.addEventListener('mouseover', function(){ this.style.background='var(--verde-bg)'; });
+    btn.addEventListener('mouseout', function(){ this.style.background='#fff'; });
+  });
+}
+function escCiiu(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function initCIIU(valor){
+  var hid=document.getElementById('e-ciiu');
+  var inp=document.getElementById('e-ciiu-buscar');
+  var lista=document.getElementById('e-ciiu-lista');
+  if(!inp) return;
+  var v=(valor||'').trim();
+  if(hid) hid.value=v;
+  if(v && CATALOGOS.ciiu && CATALOGOS.ciiu[v]){ inp.value=v+' - '+CATALOGOS.ciiu[v]; }
+  else { inp.value=v; }
+  if(lista) lista.style.display='none';
+  inp.onfocus=function(){ buscarCIIUModal(this.value); };
+  inp.onblur=function(){ setTimeout(function(){ if(lista) lista.style.display='none'; }, 150); };
 }
 
 function guardarTrabajador(){
