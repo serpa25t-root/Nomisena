@@ -28,8 +28,17 @@ const activos=()=>S.empleados.filter(e=>!e.retirado);
 const novDe=id=>{const n=S.novedades[id]||(S.novedades[id]={items:[]});if(!n.items)n.items=[];return n};
 const res=e=>NM.calc(e,NM.expandir(novDe(e.id).items,S.periodo,e,S.params),S.periodo,S.params,NM.ctxDe(S,e.id,S.periodo));
 function ir(f){if(!document.getElementById('f-'+f)){window.location.href='/';return}ACT=f;document.querySelectorAll('.frame').forEach(x=>x.classList.toggle('active',x.id==='f-'+f));
-  document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('act',b.dataset.f===f));PINTA[f]();lado();window.scrollTo(0,0)}
+  document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('act',b.dataset.f===f));PINTA[f]();lado();cerrarMenu();window.scrollTo(0,0)}
 document.addEventListener('click',ev=>{const b=ev.target.closest('.nb');if(b)ir(b.dataset.f)});
+function abrirMenu(){document.body.classList.add('menu-open');const b=document.getElementById('btnMenu');if(b)b.setAttribute('aria-expanded','true');}
+function cerrarMenu(){document.body.classList.remove('menu-open');const b=document.getElementById('btnMenu');if(b)b.setAttribute('aria-expanded','false');}
+function toggleMenu(){document.body.classList.contains('menu-open')?cerrarMenu():abrirMenu();}
+document.addEventListener('DOMContentLoaded',()=>{
+  const btn=document.getElementById('btnMenu'); if(btn) btn.addEventListener('click',toggleMenu);
+  const ov=document.getElementById('sideOverlay'); if(ov) ov.addEventListener('click',cerrarMenu);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape') cerrarMenu();});
+  window.addEventListener('resize',()=>{if(window.innerWidth>760) cerrarMenu();});
+});
 function lado(){const p=S.params;$('side').innerHTML=`<strong>${esc((p.empresa||'Empresa sin nombre').substring(0,35))}</strong><br>SMLMV: <strong>${fmt(p.smlv)}</strong><br>Jornada: <strong>${p.horas_semana}h/sem</strong><br>Exonerada: <strong>${p.exonerada}</strong>`}
 const campo=(l,attrs,nota='')=>`<div><label><span class="fl">${l}</span><input class="inp inp-sm" ${attrs}/></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
 const sele=(l,attrs,ops,val,nota='')=>`<div><label><span class="fl">${l}</span><select class="inp inp-sm" ${attrs}>${ops.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(val)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
