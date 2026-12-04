@@ -1,26 +1,26 @@
+from core.models import Perfil
+
+
 class PerfilMiddleware:
     """
-    Middleware que asegura que todo usuario autenticado tenga un Perfil
-    con rol 'usuario' por defecto.
+    Garantiza que cualquier usuario autenticado (incluido el creado por Google OAuth)
+    tenga un Perfil asociado para evitar fallos en vistas/plantillas.
     """
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        response = self.get_response(request)
-        # Si el usuario está autenticado y no tiene perfil, créalo
         if request.user.is_authenticated:
-            from django.contrib.auth import get_user_model
-            from core.models import Perfil
-            User = get_user_model()
             try:
-                perfil, creado = Perfil.objects.get_or_create(
-                    usuario=request.user,
-                    defaults={'rol': 'usuario'}
-                )
-                if creado:
-                    # Podríamos agregar mensajes aquí
-                    pass
+                # Si ya existe (OneToOne reverse), no hacemos nada.
+                _ = request.user.perfil
             except Exception:
-                pass
-        return response
+                try:
+                    Perfil.objects.get_or_create(
+                        usuario=request.user,
+                        defaults={'rol': 'usuario'}
+                    )
+                except Exception:
+                    # No bloquear la navegación por un fallo puntual de perfil.
+                    pass
+        return self.get_response(request)

@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Error de autenticación | NOMISENA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/login.css' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"/>
+  <style>
+    .ns-error-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#F4F7F4;font-family:'Nunito',sans-serif}
+    .ns-error-card{max-width:520px;width:100%;background:#fff;border:1px solid #E7ECE8;border-radius:20px;padding:34px 30px;box-shadow:0 20px 60px rgba(16,38,28,.10);text-align:center}
+    .ns-error-icon{width:56px;height:56px;border-radius:16px;margin:0 auto 16px;background:#FBEAE8;color:#C0392B;display:flex;align-items:center;justify-content:center}
+    .ns-error-icon svg{width:28px;height:28px}
+    .ns-error-card h1{margin:0;color:#183B2A;font-size:28px;font-weight:800}
+    .ns-error-card p{margin:12px 0 0;color:#6F8678;line-height:1.7;font-size:15px}
+    .ns-error-actions{margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .ns-error-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none}
+    .ns-error-btn--primary{background:#1A8A2E;color:#fff}
+    .ns-error-btn--ghost{background:#fff;color:#1A3A6B;border:1px solid #D5DCD8}
+  </style>
+</head>
+<body>
+  <div class="ns-error-wrap">
+    <div class="ns-error-card">
+      <div class="ns-error-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><path d="M12 16h.01"/></svg>
+      </div>
+      <p style="margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#5E9A6A">NOMISENA</p>
+      <h1>No pudimos iniciar sesión con Google</h1>
+      <p>Ocurrió un problema al autenticar tu cuenta. Esto puede pasar si se canceló el acceso o si la configuración de Google no está completa.</p>
+      <div class="ns-error-actions">
+        <a class="ns-error-btn ns-error-btn--primary" href="/accounts/login/">Volver a iniciar sesión</a>
+        <a class="ns-error-btn ns-error-btn--ghost" href="/">Ir al inicio</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
