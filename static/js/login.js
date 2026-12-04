@@ -1,18 +1,22 @@
 /* NOMISENA login interactions (progressive enhancement) */
 (function () {
-  const toggle = document.getElementById('togglePassword');
-  const pwd = document.getElementById('id_password');
-  if (toggle && pwd) {
-    toggle.addEventListener('click', function () {
-      const show = pwd.type === 'password';
+  function wireToggle(btn) {
+    var id = btn.getAttribute('data-toggle');
+    var pwd = id ? document.getElementById(id) : document.getElementById('id_password');
+    if (!pwd) return;
+    btn.addEventListener('click', function () {
+      var show = pwd.type === 'password';
       pwd.type = show ? 'text' : 'password';
-      toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
-      toggle.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
     });
   }
+  var toggle = document.getElementById('togglePassword');
+  if (toggle) wireToggle(toggle);
+  document.querySelectorAll('[data-toggle]').forEach(wireToggle);
 
-  const form = document.querySelector('.ns-form');
-  const submit = document.getElementById('loginSubmit');
+  var form = document.querySelector('.ns-form');
+  var submit = document.getElementById('loginSubmit');
   if (form && submit) {
     form.addEventListener('submit', function () {
       if (form.checkValidity()) {

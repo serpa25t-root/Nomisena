@@ -1,59 +1,134 @@
-{% extends "base.html" %}
-{% load i18n %}
-
-{% block title %}Regístrate - NOMISENA{% endblock %}
-
-{% block content %}
-<div class="auth-container">
-  <div class="auth-left">
-    <div class="auth-logo">
-      <svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--verde); margin-bottom: 20px;">
-        <path d="M12 3v18M5 9.5a4 4 0 1 0 0-7.5 4 4 0 0 0 0 7.5z"/>
-        <path d="M2 4h20v2H2V4zm0 6h20v2H2v-2zm0 6h20v2H2v-2z"/>
-      </svg>
-      <h1 style="color: var(--azul); font-family: 'Merriweather', serif; font-size: 2.5rem; font-weight: 700; margin: 10px 0 0;">NOMISENA</h1>
-      <p style="color: var(--texto); font-size: 1.1rem; margin: 10px 0 0;">NÓMINA COLOMBIANA · v4</p>
-    </div>
-    <div class="auth-tagline" style="margin-top: 40px; padding: 20px; background: var(--verde-bg); border-radius: 8px; border: 1px solid var(--verde-mid);">
-      <h2 style="color: var(--verde); font-size: 1.2rem; margin: 0;">Gestión empresarial y nómina integral</h2>
-      <p style="color: var(--mut); font-size: 0.9rem; margin: 8px 0 0;">Plataforma integral para la gestión de nómina, empleados y prestaciones sociales.</p>
-    </div>
-  </div>
-
-  <div class="auth-right">
-    <div class="auth-card" style="margin-top: 80px;">
-      <div class="auth-header" style="text-align: center; margin-bottom: 30px;">
-        <h2 style="color: var(--azul); font-family: 'Merriweather', serif; font-size: 2rem; font-weight: 700; margin-bottom: 5px;">Regístrate</h2>
-        <p style="color: var(--mut); font-size: 1rem; margin: 0;">Crea tu cuenta para acceder a NOMISENA</p>
+{% load static i18n %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Crear cuenta | NOMISENA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/login.css' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"/>
+  <link rel="alternate icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}"/>
+</head>
+<body>
+  <div class="ns-auth">
+    <aside class="ns-auth__brand" aria-label="Identidad NOMISENA">
+      <div class="ns-auth__brand-inner">
+        <div class="ns-auth__brand-top">
+          <div class="ns-auth__logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/>
+              <path d="M8 9h8M8 12h5M8 15h3"/>
+              <path d="M16.5 14.5 18 16l2.5-2.5"/>
+            </svg>
+          </div>
+          <div class="ns-auth__brand-name">
+            <span class="ns-auth__name">NOMISENA</span>
+            <span class="ns-auth__tag">Gestión inteligente de nómina colombiana</span>
+          </div>
+        </div>
+        <div class="ns-auth__hero">
+          <p class="ns-auth__eyebrow">Crea tu acceso</p>
+          <h1 class="ns-auth__headline">Empieza a gestionar tu nómina con confianza.</h1>
+          <p class="ns-auth__lead">Crea tu cuenta para ingresar a NOMISENA y administrar tu información de forma segura.</p>
+        </div>
+        <div class="ns-auth__trust"><span class="ns-auth__trust-dot"></span><span>Datos protegidos y acceso seguro</span></div>
       </div>
+      <div class="ns-auth__art" aria-hidden="true">
+        <div class="ns-auth__orb ns-auth__orb--a"></div>
+        <div class="ns-auth__orb ns-auth__orb--b"></div>
+      </div>
+    </aside>
 
-      <form method="POST" style="max-width: 380px;">
-        {% csrf_token %}
-        
-        <div class="form-group" style="margin-bottom: 24px;">
-          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Correo electrónico</label>
-          <input type="email" name="email" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="usuario@empresa.com">
+    <main class="ns-auth__panel">
+      <div class="ns-auth__panel-inner">
+        <div class="ns-auth__card">
+          <header class="ns-auth__header">
+            <p class="ns-auth__eyebrow ns-auth__eyebrow--light">Registro</p>
+            <h2>Crea tu cuenta</h2>
+            <p class="ns-auth__sub">Completa tus datos para acceder a NOMISENA.</p>
+          </header>
+
+          {% if form.non_field_errors %}
+          <div class="ns-alert ns-alert--error" role="alert">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+          {% endif %}
+
+          <form method="post" action="{% url 'account_signup' %}" class="ns-form" novalidate>
+            {% csrf_token %}
+            {% if redirect_field_value %}
+              <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+            {% endif %}
+
+            <div class="ns-form-row">
+              <div class="ns-field {% if form.first_name.errors %}is-error{% endif %}">
+                <label class="ns-label" for="id_first_name">Nombre</label>
+                <div class="ns-input-wrap">
+                  <span class="ns-input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                  <input type="text" name="first_name" id="id_first_name" class="ns-input" autocomplete="given-name" placeholder="Tu nombre" value="{{ form.first_name.value|default:'' }}" required>
+                </div>
+                {% if form.first_name.errors %}<p class="ns-error">{% for e in form.first_name.errors %}{{ e }}{% endfor %}</p>{% endif %}
+              </div>
+              <div class="ns-field {% if form.last_name.errors %}is-error{% endif %}">
+                <label class="ns-label" for="id_last_name">Apellido</label>
+                <div class="ns-input-wrap">
+                  <span class="ns-input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                  <input type="text" name="last_name" id="id_last_name" class="ns-input" autocomplete="family-name" placeholder="Tu apellido" value="{{ form.last_name.value|default:'' }}" required>
+                </div>
+                {% if form.last_name.errors %}<p class="ns-error">{% for e in form.last_name.errors %}{{ e }}{% endfor %}</p>{% endif %}
+              </div>
+            </div>
+
+            <div class="ns-field {% if form.email.errors %}is-error{% endif %}">
+              <label class="ns-label" for="id_email">Correo electrónico</label>
+              <div class="ns-input-wrap">
+                <span class="ns-input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16v12H4z"/><path d="m22 6-10 7L2 6"/></svg></span>
+                <input type="email" name="email" id="id_email" class="ns-input" autocomplete="email" placeholder="nombre@empresa.com" value="{{ form.email.value|default:'' }}" required>
+              </div>
+              {% if form.email.errors %}<p class="ns-error">{% for e in form.email.errors %}{{ e }}{% endfor %}</p>{% endif %}
+            </div>
+
+            <div class="ns-field {% if form.password1.errors %}is-error{% endif %}">
+              <label class="ns-label" for="id_password1">Contraseña</label>
+              <div class="ns-input-wrap">
+                <span class="ns-input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg></span>
+                <input type="password" name="password1" id="id_password1" class="ns-input ns-input--password" autocomplete="new-password" placeholder="Crea una contraseña" required>
+                <button type="button" class="ns-toggle-pass" data-toggle="id_password1" aria-label="Mostrar contraseña" aria-pressed="false">
+                  <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 1 0 2.8 2.8"/><path d="M9.5 5.1A11.4 11.4 0 0 1 12 4.8c6.5 0 10 7.2 10 7.2a15.6 15.6 0 0 1-3.8 4.6M6.2 6.3C2.8 8.2 1 12 1 12s3.5 7.2 10 7.2c1.8 0 3.4-.5 4.8-1.2"/></svg>
+                </button>
+              </div>
+              {% if form.password1.errors %}<p class="ns-error">{% for e in form.password1.errors %}{{ e }}{% endfor %}</p>{% endif %}
+            </div>
+
+            <div class="ns-field {% if form.password2.errors %}is-error{% endif %}">
+              <label class="ns-label" for="id_password2">Confirmar contraseña</label>
+              <div class="ns-input-wrap">
+                <span class="ns-input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg></span>
+                <input type="password" name="password2" id="id_password2" class="ns-input ns-input--password" autocomplete="new-password" placeholder="Repite tu contraseña" required>
+                <button type="button" class="ns-toggle-pass" data-toggle="id_password2" aria-label="Mostrar contraseña" aria-pressed="false">
+                  <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 1 0 2.8 2.8"/><path d="M9.5 5.1A11.4 11.4 0 0 1 12 4.8c6.5 0 10 7.2 10 7.2a15.6 15.6 0 0 1-3.8 4.6M6.2 6.3C2.8 8.2 1 12 1 12s3.5 7.2 10 7.2c1.8 0 3.4-.5 4.8-1.2"/></svg>
+                </button>
+              </div>
+              {% if form.password2.errors %}<p class="ns-error">{% for e in form.password2.errors %}{{ e }}{% endfor %}</p>{% endif %}
+            </div>
+
+            <button type="submit" class="ns-btn ns-btn--primary" id="loginSubmit">
+              <span class="ns-btn__label">Crear cuenta</span>
+              <svg class="ns-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </form>
+
+          <p class="ns-auth__signup">¿Ya tienes una cuenta? <a class="ns-link" href="{{ login_url }}">Inicia sesión</a></p>
         </div>
-
-        <div class="form-group" style="margin-bottom: 24px;">
-          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Contraseña</label>
-          <input type="password" name="password1" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="••••••••••••">
-        </div>
-
-        <div class="form-group" style="margin-bottom: 24px;">
-          <label style="display: block; color: var(--texto); font-size: 0.875rem; margin-bottom: 8px;">Confirmar contraseña</label>
-          <input type="password" name="password2" class="form-input" style="width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 1rem; transition: border-color 0.2s;" required placeholder="••••••••••••">
-        </div>
-
-        <button type="submit" style="width: 100%; padding: 12px 24px; background: var(--verde); color: white; border: none; border-radius: 6px; font-family: 'Merriweather', serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: background 0.2s; margin-bottom: 24px;">
-          Crear cuenta
-        </button>
-
-        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--borde);">
-          <span style="color: var(--mut); font-size: 0.875rem; vertical-align: middle;">¿Ya tienes una cuenta?</span>
-          <a href="{% url 'account_login' %}" style="color: var(--azul); font-size: 0.875rem; text-decoration: underline; margin-left: 6px;">Inicia sesión</a>
-        </div>
-      </form>
-    </div>
+        <footer class="ns-auth__footer"><span>© NOMISENA</span><span class="ns-auth__footer-dot" aria-hidden="true"></span><span>Acceso protegido</span></footer>
+      </div>
+    </main>
   </div>
-</div>
+  <script src="{% static 'js/login.js' %}"></script>
+</body>
+</html>

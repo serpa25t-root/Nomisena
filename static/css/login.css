@@ -563,3 +563,7 @@ input{font:inherit}
   *{transition:none !important;animation:none !important}
 }
 .ns-google-form{margin:0}
+
+/* Signup row */
+.ns-form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width: 560px){.ns-form-row{grid-template-columns:1fr;gap:18px}}

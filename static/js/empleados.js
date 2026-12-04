@@ -233,7 +233,7 @@ function filtrarCIIU(termino){
   var sel = document.getElementById('ciiu-seleccionado');
   var res = document.getElementById('ciiu-resultado');
   if(!sel) return;
-  var base = '<option value="">-- Seleccione CIIU --</option>';
+  var base = '<option value="">-- Resultados --</option>';
   if(!termino || termino.trim().length < 2){
     if(res) res.textContent = '';
     var principales = Object.keys(CATALOGOS.ciiu).filter(function(k){ return k.indexOf('.') === -1; }).slice(0, 20);
