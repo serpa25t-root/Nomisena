@@ -29,3 +29,11 @@ Thumbs.db
 
 # Node (if any)
 node_modules/
+
+# Secrets / keys
+*.pem
+*.key
+*.p12
+*.crt
+client_secret*.json
+service-account*.json
