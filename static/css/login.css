@@ -525,16 +525,17 @@ input{font:inherit}
   .ns-auth__panel-inner{max-width:560px}
   .ns-auth__mobile-brand{display:none}
 }
-@media (max-width: 720px){
-  .ns-auth__brand{padding:24px 20px}
-  .ns-auth__name{font-size:24px}
-  .ns-auth__tag{font-size:11px}
-  .ns-auth__headline{font-size:28px}
-  .ns-auth__lead{font-size:14px;line-height:1.7}
-  .ns-auth__features{grid-template-columns:1fr;gap:12px}
-  .ns-auth__panel{padding:18px 16px 28px}
-  .ns-auth__card{padding:28px 22px 24px;border-radius:20px}
+@media (max-width: 768px){
+  .ns-auth__brand{display:none}
+  .ns-auth__panel{padding:18px 16px 28px;width:100%}
+  .ns-auth__panel-inner{max-width:100%}
+  .ns-auth__card{padding:28px 20px 24px;border-radius:20px}
   .ns-auth__header h2{font-size:26px}
+  .ns-auth__sub{font-size:14px}
+  .ns-label-row{flex-direction:column;align-items:flex-start;gap:6px}
+  .ns-meta-row{flex-direction:column;align-items:flex-start}
+  .ns-btn{min-height:48px}
+  .ns-auth__features{display:none}
 }
 @media (max-width: 480px){
   .ns-auth__brand{padding:20px 16px}
