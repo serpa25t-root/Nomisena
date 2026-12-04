@@ -563,7 +563,12 @@ input{font:inherit}
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important;animation:none !important}
 }
-.ns-google-form{margin:0}
+.ns-error--center{
+  margin:4px auto 0;
+  text-align:center;
+  font-size:12px;
+  color:#C0392B;
+}
 
 /* Signup row */
 .ns-form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}

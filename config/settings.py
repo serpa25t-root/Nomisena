@@ -165,6 +165,9 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
+# Configuración de formulario de login personalizado
+LOGIN_FORM = 'forms.CustomLoginForm'
+
 # Configuración de proveedores de autenticación (Google OAuth2)
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
