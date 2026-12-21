@@ -19,7 +19,7 @@ def novedad_create(request):
         descripcion = request.POST.get('descripcion', '')
         activo = 'activo' in request.POST
         dias_horas = request.POST.get('dias_horas', '')
-        valor = request.POST.get('valor', '0')
+        valor = request.POST.get('valor') or '0'
 
         Novedad.objects.create(
             tipo=tipo, descripcion=descripcion, activo=activo,
@@ -37,7 +37,7 @@ def novedad_update(request, tipo):
         novedad.descripcion = request.POST.get('descripcion', novedad.descripcion)
         novedad.activo = 'activo' in request.POST
         novedad.dias_horas = request.POST.get('dias_horas', novedad.dias_horas)
-        novedad.valor = request.POST.get('valor', novedad.valor)
+        novedad.valor = request.POST.get('valor') or novedad.valor
         novedad.save()
         return redirect('novedad_list')
     return render(request, 'novedades/form.html', {'novedad': novedad})

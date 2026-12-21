@@ -16,7 +16,7 @@ def crear_empleado(data):
             caja=data.get('caja', ''),
             arl=data.get('arl', ''),
             tipo_contrato=data.get('tipo_contrato', 'CC'),
-            retirado='retirado' in data,
+            retirado=bool(data.get('retirado')),
             fecha_ingreso=data.get('fecha_ingreso'),
             fecha_retiro=data.get('fecha_retiro'),
         )
@@ -39,7 +39,8 @@ def actualizar_empleado(empleado_id, data):
         empleado.caja = data.get('caja', empleado.caja)
         empleado.arl = data.get('arl', empleado.arl)
         empleado.tipo_contrato = data.get('tipo_contrato', empleado.tipo_contrato)
-        empleado.retirado = 'retirado' in data
+        if 'retirado' in data:
+            empleado.retirado = bool(data.get('retirado'))
         empleado.fecha_ingreso = data.get('fecha_ingreso', empleado.fecha_ingreso)
         empleado.fecha_retiro = data.get('fecha_retiro', empleado.fecha_retiro)
         empleado.save()
