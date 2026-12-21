@@ -5,6 +5,7 @@ from django.shortcuts import redirect
 from django.conf import settings
 from django.middleware.csrf import get_token
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.utils.html import escape
 from django.contrib.auth.decorators import login_required
 
@@ -42,6 +43,7 @@ def _build_auth_block(request):
 
 
 @login_required
+@never_cache
 def home(request):
     """Vista principal que sirve la aplicación NOMISENA v4."""
     html_path = os.path.join(settings.BASE_DIR, 'NOMISENA_V4_2026.html')
