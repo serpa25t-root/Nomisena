@@ -341,7 +341,59 @@ async function llenar(b64,datos){
   for(const[nom,filas] of Object.entries(datos)){const r=h[nom];m[r]=te.encode(fijar(td.decode(m[r]),filas))}
   return escribirZip(m);
 }
-return{leer,llenar,serialAFecha};
+const escX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const escXT=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const nomHoja=(s,i)=>{s=String(s||'').replace(/[\[\]\*\?\/\\:]/g,' ').trim().slice(0,31);return s||('Hoja'+(i+1))};
+const ESTILOS_XLSX=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="0.00"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF1A3A6B"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1A3A6B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1A8A2E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F5F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F0E8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9EAD3"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDF2F7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D7DE"/></left><right style="thin"><color rgb="FFD0D7DE"/></right><top style="thin"><color rgb="FFD0D7DE"/></top><bottom style="thin"><color rgb="FFD0D7DE"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="3" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="3" fontId="3" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+function hojaXml(h){
+  const cols=h.columnas||[],filas=h.filas||[],conTit=!!h.titulo,rCab=conTit?2:1;
+  const largos=cols.map(c=>String(c.t||'').length);
+  filas.forEach(row=>{if(!row)return;const v=Array.isArray(row)?row:(row.v||[]);v.forEach((x,i)=>{if(i>=cols.length)return;const s=typeof x==='number'?(Math.abs(x)>=1000?Math.round(x).toLocaleString('es-CO').length:String(Math.round(x*100)/100).length):String(x==null?'':x).length;if(s>largos[i])largos[i]=s})});
+  const anchos=cols.map((c,i)=>c.ancho!=null?c.ancho:Math.min(44,Math.max(9,largos[i]+2)));
+  const r=[];let n=0;
+  if(conTit){n=1;r.push(`<row r="1" ht="22" customHeight="1"><c r="A1" s="4" t="inlineStr"><is><t xml:space="preserve">${escXT(h.titulo)}</t></is></c></row>`)}
+  n++;const rc=n;
+  r.push(`<row r="${rc}" ht="${h.altoCab||28}" customHeight="1">${cols.map((c,i)=>`<c r="${colL(i)}${rc}" s="1" t="inlineStr"><is><t xml:space="preserve">${escXT(c.t||'')}</t></is></c>`).join('')}</row>`);
+  filas.forEach(row=>{
+    n++;
+    if(row==null){r.push(`<row r="${n}"/>`);return}
+    const obj=!Array.isArray(row),vals=obj?row.v:row,e=obj?row.e:null;
+    let cl='';
+    vals.forEach((v,i)=>{
+      const tipo=cols[i]&&cols[i].tipo?cols[i].tipo:'texto',ref=`${colL(i)}${n}`;
+      if(e==='seccion'){cl+=`<c r="${ref}" s="9" t="inlineStr"><is><t xml:space="preserve">${escXT(v==null?'':v)}</t></is></c>`;return}
+      if(e==='total'||e==='neto'){
+        if(typeof v==='number'&&isFinite(v))cl+=`<c r="${ref}" s="${e==='neto'?13:6}"><v>${v}</v></c>`;
+        else cl+=`<c r="${ref}" s="${e==='neto'?12:5}" t="inlineStr"><is><t xml:space="preserve">${escXT(v==null?'':v)}</t></is></c>`;
+        return;
+      }
+      if(v==null||v===''){cl+=`<c r="${ref}" s="${tipo==='fecha'?7:tipo==='dec'?8:3}"/>`;return}
+      if(tipo==='fecha'&&/^\d{4}-\d{2}-\d{2}$/.test(String(v))){cl+=`<c r="${ref}" s="7"><v>${fechaASerial(String(v))}</v></c>`;return}
+      if(typeof v==='number'&&isFinite(v)){cl+=`<c r="${ref}" s="${tipo==='dec'?8:3}"><v>${v}</v></c>`;return}
+      cl+=`<c r="${ref}" s="2" t="inlineStr"><is><t xml:space="preserve">${escXT(v)}</t></is></c>`;
+    });
+    r.push(`<row r="${n}"${e==='neto'?' ht="22" customHeight="1"':''}>${cl}</row>`);
+  });
+  const ultDatos=n;
+  if(h.totales){n++;r.push(`<row r="${n}" ht="19" customHeight="1">${h.totales.map((v,i)=>typeof v==='number'&&isFinite(v)?`<c r="${colL(i)}${n}" s="6"><v>${v}</v></c>`:`<c r="${colL(i)}${n}" s="5" t="inlineStr"><is><t xml:space="preserve">${escXT(v==null?'':v)}</t></is></c>`).join('')}</row>`)}
+  const congelar=h.congelar!=null?h.congelar:cols.length>2;
+  const filtro=h.filtro!=null?h.filtro:(cols.length>2&&filas.length>0);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0">${congelar?`<pane ySplit="${rc}" topLeftCell="A${rc+1}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${anchos[i]}" customWidth="1"/>`).join('')}</cols><sheetData>${r.join('')}</sheetData>${filtro?`<autoFilter ref="A${rc}:${colL(cols.length-1)}${ultDatos}"/>`:''}<pageMargins left="0.35" right="0.35" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${cols.length>5?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+async function crear(hojas){
+  const hs=(hojas||[]).map((h,i)=>({nombre:nomHoja(h.nombre||h.titulo,i),xml:hojaXml(h)}));
+  if(!hs.length)throw new Error('El libro no tiene hojas.');
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hs.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hs.map((h,i)=>`<sheet name="${escX(h.nombre)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
+  const wbRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hs.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${hs.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const files={'[Content_Types].xml':ct,'_rels/.rels':rels,'xl/workbook.xml':wb,'xl/_rels/workbook.xml.rels':wbRels,'xl/styles.xml':ESTILOS_XLSX};
+  hs.forEach((h,i)=>{files[`xl/worksheets/sheet${i+1}.xml`]=h.xml});
+  const zip={};for(const[k,v]of Object.entries(files))zip[k]=te.encode(v);
+  return escribirZip(zip);
+}
+return{leer,llenar,crear,serialAFecha};
 })();
 </script>
 <script>// ═══ Motor de cálculo NOMISENA · sin dependencias de pantalla ═══
@@ -841,7 +893,341 @@ function lado(){const p=S.params;$('side').innerHTML=`<strong onclick="abrirBran
 const campo=(l,attrs,nota='')=>`<div><label><span class="fl">${l}</span><input class="inp inp-sm" ${attrs}/></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
 const sele=(l,attrs,ops,val,nota='')=>`<div><label><span class="fl">${l}</span><select class="inp inp-sm" ${attrs}>${ops.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(val)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
 const ICONO={inicio:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',empresa:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',personal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',novedades:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',nomina:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>',desprendible:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>',prestaciones:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M8 11h8"/><path d="M8 15h6"/></svg>',liquidacion:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>',vacaciones:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',ejemplo:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',normas:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M6 21h12"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg>'};
-function descargar(nombre,cont,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([cont],{type:tipo}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+// ═══ Generador de PDF nativo (sin librerías externas) ═══
+const PDF=(()=>{
+const A4V=[595.28,841.89],A4H=[841.89,595.28];
+const COLOR={azul:[0.102,0.227,0.420],azulc:[0.157,0.494,0.733],verde:[0.102,0.541,0.180],verdeOsc:[0.071,0.400,0.133],rojo:[0.753,0.224,0.169],naranja:[0.902,0.494,0.133],morado:[0.553,0.353,0.647],texto:[0.122,0.161,0.224],gris:[0.420,0.447,0.502],borde:[0.800,0.835,0.875],blanco:[1,1,1],cebra:[0.965,0.973,0.984],total:[0.918,0.941,0.965],crema:[0.980,0.973,0.953],suave:[0.933,0.957,0.933],azulClaro:[0.910,0.941,0.973],naranjaClaro:[0.996,0.953,0.906]};
+const WH=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const WB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const ESP={'—':'-','–':'-','“':'"','”':'"','‘':"'",'’':"'",'•':'-','…':'...','→':'->','✓':'OK','✔':'OK','═':'=','─':'-','│':'|','×':'x','−':'-','€':'EUR','™':'(TM)','®':'(R)','©':'(C)','\u00A0':' '};
+function norm(s){s=String(s==null?'':s);let o='';for(const ch of s){if(ESP[ch]!==undefined){o+=ESP[ch];continue}const c=ch.codePointAt(0);if(c===9||c===10||c===13){o+=' ';continue}if(c>=32&&c<=126){o+=ch;continue}if(c>=160&&c<=255){o+=ch;continue}o+='?'}return o}
+function peso(ch,bold){const code=ch.charCodeAt(0);if(code>=32&&code<=126)return (bold?WB:WH)[code-32];if(code>=160&&code<=255){const n=ch.normalize('NFD'),b=n[0],c2=b.charCodeAt(0);if((c2>=65&&c2<=90)||(c2>=97&&c2<=122))return (bold?WB:WH)[c2-32];if(code===191)return bold?611:556;if(code===161)return bold?333:278;if(code===171||code===187)return bold?474:355;if(code===183)return 278;return 556}return 556}
+function anchoTexto(s,tam,bold){let w=0;for(const ch of norm(s))w+=peso(ch,bold);return w*tam/1000}
+function recortar(s,tam,bold,max){s=norm(s);if(anchoTexto(s,tam,bold)<=max)return s;let lo=0,hi=s.length;while(lo<hi){const m=(lo+hi+1)>>1;if(anchoTexto(s.slice(0,m)+'...',tam,bold)<=max)lo=m;else hi=m-1}return (lo?s.slice(0,lo):'')+'...'}
+function lineas(texto,ancho,tam,bold,padX){
+  const max=Math.max(8,ancho-2*padX),res=[];
+  String(texto==null?'':texto).split(/\r?\n/).forEach(par=>{
+    let act='';
+    String(par).split(/\s+/).filter(Boolean).forEach(pal=>{
+      let p=pal;
+      while(p){
+        const prueba=act?act+' '+p:p;
+        if(anchoTexto(prueba,tam,bold)<=max){act=prueba;p='';continue}
+        if(act){res.push(act);act='';continue}
+        let n=1;while(n<p.length&&anchoTexto(p.slice(0,n+1),tam,bold)<=max)n++;
+        res.push(p.slice(0,n));p=p.slice(n);
+      }
+    });
+    res.push(act);
+  });
+  return res.length?res:[''];
+}
+const col=(c,op)=>`${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)} ${op}`;
+const escP=s=>s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+function ponerTexto(ops,s,x,y,o,h){
+  s=norm(s);if(!s)return;
+  const tam=o.tam||8,bold=!!o.neg;let xx=x;
+  if(o.align==='right')xx-=anchoTexto(s,tam,bold);else if(o.align==='center')xx-=anchoTexto(s,tam,bold)/2;
+  ops.push(`BT /${bold?'F2':'F1'} ${tam} Tf ${col(o.color||COLOR.texto,'rg')} 1 0 0 1 ${xx.toFixed(2)} ${(h-y).toFixed(2)} Tm (${escP(s)}) Tj ET`);
+}
+function doc(o={}){
+  const[ww,hh]=o.horizontal?A4H:A4V,m=o.margen==null?36:o.margen,pages=[];let cur=null;
+  const nueva=()=>{cur={ops:[]};pages.push(cur);return cur};nueva();
+  const D={w:ww,h:hh,m,color:COLOR,paginas:()=>pages.length};
+  D.nuevaPagina=()=>{nueva();return D};
+  D.texto=(str,x,y,o={})=>{ponerTexto(cur.ops,str,x,y,o,hh);return D};
+  D.rect=(x,y,w0,h0,o={})=>{const c=cur.ops;
+    if(o.relleno)c.push(`${col(o.relleno,'rg')} ${x.toFixed(2)} ${(hh-y-h0).toFixed(2)} ${w0.toFixed(2)} ${h0.toFixed(2)} re f`);
+    if(o.borde)c.push(`${col(o.borde,'RG')} ${o.grosor||0.7} w ${x.toFixed(2)} ${(hh-y-h0).toFixed(2)} ${w0.toFixed(2)} ${h0.toFixed(2)} re S`);return D};
+  D.linea=(x1,y1,x2,y2,o={})=>{cur.ops.push(`${col(o.color||COLOR.borde,'RG')} ${o.grosor||0.6} w ${x1.toFixed(2)} ${(hh-y1).toFixed(2)} m ${x2.toFixed(2)} ${(hh-y2).toFixed(2)} l S`);return D};
+  D.recortar=(s,ancho,tam,neg)=>recortar(s,tam,!!neg,ancho);
+  D.tabla=function(o){
+    const x0=o.x==null?m:o.x,anchoT=o.w==null?(ww-2*m):o.w,tam=o.tam||8,cabTam=o.cabTam||tam;
+    const padX=o.padX==null?3:o.padX,padY=o.padY==null?2.4:o.padY;
+    const suma=o.cols.reduce((a,c)=>a+(c.w||1),0),cols=o.cols.map(c=>({...c,ancho:(c.w||1)/suma*anchoT}));
+    const limInf=hh-(o.margenInf==null?44:o.margenInf),sup=o.margenSup==null?m:o.margenSup;
+    const dibCab=()=>{
+      const lc=cols.map(c=>lineas(c.t||'',c.ancho,cabTam,true,padX)),nl=Math.max(1,...lc.map(a=>a.length)),hc=nl*cabTam*1.2+2*padY;
+      D.rect(x0,y,anchoT,hc,{relleno:o.fondoCab||COLOR.azul});let cx=x0;
+      lc.forEach((ls,ci)=>{const c=cols[ci];ls.forEach((ln,i)=>{const tx=c.a==='r'?cx+c.ancho-padX:c.a==='c'?cx+c.ancho/2:cx+padX;ponerTexto(cur.ops,ln,tx,y+padY+cabTam*0.92+i*cabTam*1.2,{tam:cabTam,neg:true,color:o.colorCab||COLOR.blanco,align:c.a==='r'?'right':c.a==='c'?'center':'left'},hh)});cx+=c.ancho});
+      y+=hc;
+    };
+    let y=o.y;dibCab();
+    (o.filas||[]).forEach((row,ri)=>{
+      const celdas=cols.map((c,ci)=>lineas(row[ci]==null?'':String(row[ci]),c.ancho,tam,false,padX));
+      const maxL=Math.max(1,...celdas.map(a=>a.length)),rh=maxL*tam*1.24+2*padY;
+      if(y+rh>limInf){D.nuevaPagina();y=sup;dibCab()}
+      const st=typeof o.resaltar==='function'?o.resaltar(ri):(o.resaltar||{})[ri];
+      if(st)D.rect(x0,y,anchoT,rh,{relleno:st.fondo||COLOR.total});else if(ri%2===1&&o.cebra!==false)D.rect(x0,y,anchoT,rh,{relleno:COLOR.cebra});
+      D.linea(x0,y+rh,x0+anchoT,y+rh,{color:COLOR.borde,grosor:0.4});let cx=x0;
+      celdas.forEach((ls,ci)=>{const c=cols[ci];ls.forEach((ln,i)=>{const tx=c.a==='r'?cx+c.ancho-padX:c.a==='c'?cx+c.ancho/2:cx+padX;ponerTexto(cur.ops,ln,tx,y+padY+tam*0.92+i*tam*1.24,{tam,neg:st?!!st.neg:false,color:(st&&st.color)||o.colorFila||COLOR.texto,align:c.a==='r'?'right':c.a==='c'?'center':'left'},hh)});cx+=c.ancho});
+      y+=rh;
+    });
+    return y;
+  };
+  D.pie=function(izq,der){const n=pages.length;pages.forEach((pg,i)=>{const y=hh-22;pg.ops.push(`${col(COLOR.borde,'RG')} 0.5 w ${m.toFixed(2)} ${(hh-y+7).toFixed(2)} m ${(ww-m).toFixed(2)} ${(hh-y+7).toFixed(2)} l S`);const a=typeof izq==='function'?izq(i+1,n):izq;if(a)ponerTexto(pg.ops,a,m,y,{tam:7,color:COLOR.gris},hh);const b=typeof der==='function'?der(i+1,n):der;if(b)ponerTexto(pg.ops,b,ww-m,y,{tam:7,color:COLOR.gris,align:'right'},hh)});return D};
+  D.blob=function(){
+    const objs=[],nP=pages.length,f1=3+2*nP,f2=f1+1,total=f2;
+    objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+    objs[2]=`<< /Type /Pages /Kids [${pages.map((_,i)=>`${3+2*i} 0 R`).join(' ')}] /Count ${nP} >>`;
+    pages.forEach((pg,i)=>{const cont=pg.ops.join('\n');
+      objs[3+2*i]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ww.toFixed(2)} ${hh.toFixed(2)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${4+2*i} 0 R >>`;
+      objs[4+2*i]=`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`});
+    objs[f1]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[f2]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    const chunks=[];let len=0;const push=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;chunks.push(u);len+=u.length};
+    push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    const offs=[];for(let i=1;i<=total;i++){offs[i]=len;push(`${i} 0 obj\n${objs[i]}\nendobj\n`)}
+    const xref=len;
+    let x=`xref\n0 ${total+1}\n0000000000 65535 f \n`;
+    for(let i=1;i<=total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+    x+=`trailer\n<< /Size ${total+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;push(x);
+    return new Blob(chunks,{type:'application/pdf'});
+  };
+  return D;
+}
+return{doc,COLOR,lineas};
+})();
+
+function descargar(nombre,cont,tipo){const b=cont instanceof Blob?cont:new Blob([cont],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombre;if(document.body)document.body.appendChild(a);a.click();if(a.parentNode)a.parentNode.removeChild(a);setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+// ═══ Exportaciones: PDF y Excel (.xlsx) ═══
+const nro=v=>Math.round(+v||0).toLocaleString('es-CO');
+const _slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'archivo';
+function _pdfEncabezado(d,titulo,subtitulo,alto){
+  const C=PDF.COLOR,h=alto||50,m=d.m,emp=nombreEmpresa()||'NOMISENA';
+  d.rect(0,0,d.w,h,{relleno:C.azul});d.rect(0,h,d.w,2.5,{relleno:C.verde});
+  d.rect(m,h/2-12,24,24,{relleno:C.blanco});
+  d.texto(emp.slice(0,1).toUpperCase(),m+12,h/2+5,{tam:13,neg:true,color:C.azul,align:'center'});
+  d.texto(d.recortar(emp,d.w/2-96,12,true),m+32,h/2-2,{tam:12,neg:true,color:C.blanco});
+  d.texto(d.recortar('NIT: '+(S.params.nit||'-'),d.w/2-96,7.5,false),m+32,h/2+11,{tam:7.5,color:[0.80,0.86,0.94]});
+  d.texto(d.recortar(titulo,d.w/2-56,12,true),d.w-m,h/2-2,{tam:12,neg:true,color:C.blanco,align:'right'});
+  if(subtitulo)d.texto(d.recortar(subtitulo,d.w/2-56,7.5,false),d.w-m,h/2+11,{tam:7.5,color:[0.80,0.86,0.94],align:'right'});
+  return h+2.5+12;
+}
+function _pdfPie(d,izq){d.pie(izq||`NOMISENA v4 · Generado el ${new Date().toLocaleDateString('es-CO')}`,(i,n)=>`Página ${i} de ${n}`)}
+function _pdfTarjetas(d,y,items){
+  const C=PDF.COLOR,gap=8,n=items.length,w=(d.w-2*d.m-gap*(n-1))/n,h=34;
+  items.forEach((it,i)=>{
+    const x=d.m+i*(w+gap),col=it[2]||C.azul;
+    d.rect(x,y,w,h,{relleno:[0.972,0.98,0.985],borde:C.borde,grosor:0.6});
+    d.rect(x,y,3,h,{relleno:col});
+    d.texto(d.recortar(it[0],w-16,6.5,false),x+9,y+11.5,{tam:6.5,color:C.gris});
+    d.texto(d.recortar(it[1],w-16,10,true),x+9,y+25.5,{tam:10,neg:true,color:col});
+  });
+  return y+h;
+}
+function _pdfSimple(titulo,subtitulo,mensaje,nombre){
+  const d=PDF.doc({margen:40}),y=_pdfEncabezado(d,titulo,subtitulo);
+  d.texto(mensaje,d.m,y+24,{tam:10,color:PDF.COLOR.gris});
+  _pdfPie(d);
+  descargar(`${_slug(nombre)}_${hoy()}.pdf`,d.blob());
+}
+function _pdfBloque(d,x,y,w,titulo,color,items,total){
+  const C=PDF.COLOR;
+  d.rect(x,y,w,18,{relleno:color});
+  d.texto(titulo,x+7,y+12.3,{tam:8,neg:true,color:C.blanco});
+  let yy=y+18;
+  items.forEach(([l,v])=>{
+    d.linea(x,yy+15,x+w,yy+15,{color:[0.90,0.92,0.95],grosor:0.4});
+    d.texto(d.recortar(l,w-106,8,false),x+7,yy+10.3,{tam:8,color:[0.25,0.29,0.35]});
+    d.texto(fmt(v),x+w-7,yy+10.3,{tam:8,neg:true,align:'right'});
+    yy+=15;
+  });
+  d.rect(x,yy,w,17,{relleno:[0.93,0.96,0.93]});
+  d.linea(x,yy,x+w,yy,{color:color,grosor:0.8});
+  d.texto(total[0],x+7,yy+11.3,{tam:8,neg:true,color:color});
+  d.texto(fmt(total[1]),x+w-7,yy+11.3,{tam:8,neg:true,color:color,align:'right'});
+  return yy+17;
+}
+
+// ── Desprendible: datos y exportaciones ──
+function despDatos(){
+  const hs=[...S.historial].sort((a,b)=>b.hasta.localeCompare(a.hasta));
+  const d=S.desp||(S.desp={run:'actual',emp:(activos()[0]||{}).id});
+  const run=hs.find(h=>h.id===d.run),lista=run?run.filas.map(f=>[f.empId,f.nombre]):activos().map(e=>[e.id,e.nombre]);
+  if(!lista.length)return null;
+  if(!lista.some(x=>x[0]===d.emp))d.emp=lista[0][0];
+  if(run){const f=run.filas.find(x=>x.empId===d.emp);return{r:f.r,per:run,info:f,run:true,empId:d.emp}}
+  const e=S.empleados.find(x=>x.id===d.emp);return{r:res(e),per:S.periodo,info:e,run:false,empId:d.emp};
+}
+function despDetalle(x){
+  const r=x.r,info=x.info;
+  const dev=[['Sueldo',r.sueldo],['Permisos pagados',r.permPago],[auxEtiqueta(info),r.auxT],['Incapacidad empresa',r.incEmp],['Incapacidad EPS',r.incEPS+r.inc50],['Incapacidad ARL',r.incARL],['Licencia',r.licMat],['Vacaciones'+(r.vacHab?' ('+r.vacHab+' días hábiles)':''),r.vacP],['H.E. diurna',r.he_d],['H.E. nocturna',r.he_n],['H.E. dominical/festiva',r.he_dd+r.he_nd],['Recargo nocturno',r.rec_n],['Recargo dominical/festivo',r.rec_dd+r.rec_nd+r.rec_ddc+r.rec_ndc+r.rec_dh+r.rec_nh],['Comisiones',r.com],['Bonificación salarial',r.bonifS],['Pago no salarial',r.noSal]].filter(i=>Math.round(i[1]));
+  const ded=[['Salud',r.dS],['Pensión',r.dP],['F.S.P.',r.fsp],['Retención en la fuente',r.ret],['Otras deducciones',r.dO]].filter(i=>Math.round(i[1]));
+  return{dev,ded};
+}
+function pdfDesprendible(){
+  const x=despDatos();
+  if(!x){alert('No hay empleados para generar el desprendible.');return}
+  try{
+    const {r,info,per,run,empId}=x,C=PDF.COLOR,d=PDF.doc({margen:40});
+    let y=_pdfEncabezado(d,'Desprendible de pago',`${fF(per.desde)} al ${fF(per.hasta)}${run?' · Nómina cerrada':''}`);
+    const ancho=d.w-2*d.m,x2=d.m+ancho*0.56+8,w1=ancho*0.56-8,w2=ancho*0.44-8;
+    d.rect(d.m,y,ancho,80,{relleno:[0.975,0.98,0.985],borde:C.borde,grosor:0.6});
+    d.rect(d.m,y,3,80,{relleno:C.verde});
+    const dato=(l,v,lx,wx,yy)=>{d.texto(l,lx,yy,{tam:7,color:C.gris});d.texto(d.recortar(String(v==null?'':v),wx,8.8,true),lx,yy+10.5,{tam:8.8,neg:true,color:C.texto})};
+    dato('Empleado',info.nombre,d.m+10,w1-4,y+13);
+    dato('Cargo',info.cargo||'-',d.m+10,w1-4,y+32);
+    dato('Identificación',empId,d.m+10,w1/2-2,y+51);
+    dato('Riesgo ARL',info.riesgo||'-',d.m+10+w1/2,w1/2-4,y+51);
+    dato('Salario base',fmt(info.salario),x2,w2,y+13);
+    dato('Días pagados',String(r.diasPag),x2,w2/2,y+32);
+    dato('IBC',fmt(r.ibc),x2+w2/2,w2/2-2,y+32);
+    dato('Vacaciones',r.vacCal?`${r.vacHab} d. hábiles / ${r.vacCal} calendario`:'Sin vacaciones en el periodo',x2,w2,y+51);
+    y+=80+8;
+    if(r.domHoy&&r.domHoy.length){d.rect(d.m,y,ancho,15,{relleno:C.naranjaClaro});d.texto(d.recortar('Descansos descontados: '+r.domHoy.map(q=>fF(q.fecha)).join(', '),ancho-12,7.5,false),d.m+6,y+10,{tam:7.5,color:C.naranja});y+=18}
+    if(r.domPend&&r.domPend.length){d.rect(d.m,y,ancho,15,{relleno:C.azulClaro});d.texto(d.recortar('Descanso que se descuenta en la siguiente nómina: '+r.domPend.map(q=>fF(q.fecha)).join(', '),ancho-12,7.5,false),d.m+6,y+10,{tam:7.5,color:C.azulc});y+=18}
+    y+=4;
+    const {dev,ded}=despDetalle(x),wcol=(ancho-16)/2,xd=d.m,xr=d.m+wcol+16;
+    const finDev=_pdfBloque(d,xd,y,wcol,'DEVENGADOS',C.verde,dev,['TOTAL DEVENGADO',r.dev]);
+    const finDed=_pdfBloque(d,xr,y,wcol,'DEDUCCIONES',C.rojo,ded,['TOTAL DEDUCCIONES',r.ded]);
+    let yn=finDed+10;
+    d.rect(xr,yn,wcol,34,{relleno:C.azul});
+    d.texto('NETO A PAGAR',xr+9,yn+21,{tam:9,neg:true,color:C.blanco});
+    d.texto(fmt(r.neto),xr+wcol-9,yn+22,{tam:13,neg:true,color:C.blanco,align:'right'});
+    let ys=Math.max(finDev,yn+34)+26;
+    d.linea(d.m,ys,xd+wcol,ys,{color:C.texto,grosor:0.8});
+    d.texto('Elaborado por',d.m,ys+11,{tam:7.5,color:C.gris});
+    d.linea(xr,ys,xr+wcol,ys,{color:C.texto,grosor:0.8});
+    d.texto('Firma de recibido',xr,ys+11,{tam:7.5,color:C.gris});
+    d.texto(d.recortar(info.nombre,wcol,8.5,true),xr,ys+22,{tam:8.5,neg:true,color:C.azul});
+    d.texto('C.C. / ID: '+empId,xr,ys+33,{tam:7.5,color:C.gris});
+    d.texto('Documento generado con NOMISENA v4. Los valores corresponden al periodo indicado.',d.m,d.h-42,{tam:6.8,color:C.gris});
+    _pdfPie(d);
+    descargar(`Desprendible_${_slug(info.nombre)}_${per.desde}_${per.hasta}.pdf`,d.blob());
+  }catch(e){alert('No se pudo generar el PDF del desprendible: '+e.message)}
+}
+async function xlsxDesprendible(){
+  try{
+    const x=despDatos();
+    if(!x){alert('No hay empleados para generar el desprendible.');return}
+    const {r,info,per,run,empId}=x,{dev,ded}=despDetalle(x),emp=nombreEmpresa()||'NOMISENA';
+    const filas=[
+      ['Empleado',info.nombre],['Identificación',empId],['Cargo',info.cargo||''],['Periodo',`${fF(per.desde)} al ${fF(per.hasta)}`],['Estado',run?'Nómina cerrada':'Periodo abierto (sin cerrar)'],['Salario base',Math.round(+info.salario||0)],['Días pagados',r.diasPag],['IBC',Math.round(r.ibc)],['Riesgo ARL',info.riesgo||''],['Vacaciones',r.vacCal?`${r.vacHab} días hábiles / ${r.vacCal} calendario`:'Sin vacaciones en el periodo'],
+      null,{e:'seccion',v:['DEVENGADOS','']},...dev.map(([l,v])=>[l,Math.round(v)]),{e:'total',v:['TOTAL DEVENGADO',Math.round(r.dev)]},
+      null,{e:'seccion',v:['DEDUCCIONES','']},...ded.map(([l,v])=>[l,Math.round(v)]),{e:'total',v:['TOTAL DEDUCCIONES',Math.round(r.ded)]},
+      null,{e:'neto',v:['NETO A PAGAR',Math.round(r.neto)]}
+    ];
+    const b=await XL.crear([{nombre:'Desprendible',titulo:`${emp} · Desprendible de pago`,columnas:[{t:'Concepto',ancho:48},{t:'Valor',ancho:20,tipo:'num'}],filas,filtro:false,congelar:false}]);
+    descargar(`Desprendible_${_slug(info.nombre)}_${per.desde}_${per.hasta}.xlsx`,b);
+  }catch(e){alert('No se pudo generar el Excel del desprendible: '+e.message)}
+}
+
+// ── Nómina / Resultados: exportaciones ──
+const NOM_COLS_PDF=[{t:'Empleado',w:2.4,a:'l'},{t:'Días',w:0.8,a:'r'},{t:'Salario',w:1.15,a:'r'},{t:'Auxilio',w:1.05,a:'r'},{t:'Inc. y lic.',w:1.05,a:'r'},{t:'Vacaciones',w:1.05,a:'r'},{t:'Extras y otros',w:1.05,a:'r'},{t:'Devengado',w:1.2,a:'r'},{t:'Salud y pensión',w:1.1,a:'r'},{t:'Solidaridad',w:1.0,a:'r'},{t:'Retención',w:1.0,a:'r'},{t:'Otros',w:1.0,a:'r'},{t:'Neto',w:1.25,a:'r'},{t:'Salud emp.',w:1.0,a:'r'},{t:'Pensión emp.',w:1.05,a:'r'},{t:'ARL',w:1.0,a:'r'},{t:'Caja',w:1.0,a:'r'},{t:'SENA e ICBF',w:1.0,a:'r'},{t:'Provisiones',w:1.05,a:'r'},{t:'Costo real',w:1.25,a:'r'}];
+function _nomDatos(){
+  const es=activos(),per=S.periodo;
+  const filas=es.map(e=>{const r=res(e);return[e,r]});
+  return{es,per,filas};
+}
+function _nomFilaPDF(x){const e=x[0],r=x[1];return[e.nombre,r.diasPag,r.sueldo+r.permPago,r.auxT,r.incTot+r.licMat,r.vacP,r.he+r.com+r.bonifS+r.noSal,r.dev,r.dS+r.dP,r.fsp,r.ret,r.dO,r.neto,r.aS2,r.aP2,r.aARL,r.aCaja,r.aSENA+r.aICBF,r.prov,r.costoReal]}
+function pdfNomina(){
+  const {es,per,filas}=_nomDatos();
+  if(!es.length){_pdfSimple('Resultados de nómina',`${fF(per.desde)} al ${fF(per.hasta)}`,'No hay empleados activos para liquidar en este periodo.','Nomina');return}
+  try{
+    const C=PDF.COLOR,d=PDF.doc({horizontal:true,margen:28});
+    let y=_pdfEncabezado(d,'Resultados de nómina',`${TIPO_PERIODO[per.tipo]||''} del ${fF(per.desde)} al ${fF(per.hasta)}`);
+    let T={dev:0,ded:0,neto:0,ap:0,prov:0,costo:0};
+    const data=filas.map(x=>{const r=x[1];T.dev+=r.dev;T.ded+=r.ded;T.neto+=r.neto;T.ap+=r.seg+r.paraf;T.prov+=r.prov;T.costo+=r.costoReal;return _nomFilaPDF(x)});
+    y=_pdfTarjetas(d,y,[['Total devengado',fmt(T.dev),C.verde],['Deducciones',fmt(T.ded),C.rojo],['Neto a pagar',fmt(T.neto),C.azulc],['Aportes del empleador',fmt(T.ap),C.naranja],['Provisiones',fmt(T.prov),C.morado],['Costo real empresa',fmt(T.costo),C.azul]])+10;
+    const filasT=data.map(f=>f.map((v,i)=>i===0?String(v):nro(v)));
+    filasT.push(['TOTALES',...Array.from({length:NOM_COLS_PDF.length-1},(_,k)=>nro(data.reduce((a,f)=>a+(+f[k+1]||0),0)))]);
+    d.tabla({x:d.m,y,w:d.w-2*d.m,cols:NOM_COLS_PDF,tam:5.5,cabTam:5.5,padX:1.8,padY:2.4,filas:filasT,resaltar:ri=>ri===filasT.length-1?{neg:true,fondo:C.total}:null,margenSup:30,margenInf:42});
+    _pdfPie(d,`NOMISENA v4 · Resultados de nómina · Cifras en pesos colombianos (COP)`);
+    descargar(`Nomina_${per.desde}_${per.hasta}.pdf`,d.blob());
+  }catch(e){alert('No se pudo generar el PDF de la nómina: '+e.message)}
+}
+async function xlsxNomina(){
+  try{
+    const {es,per}=_nomDatos(),emp=nombreEmpresa()||'NOMISENA';
+    const cols=[{t:'Identificación'},{t:'Empleado'},{t:'Días',tipo:'num'},{t:'Salario',tipo:'num'},{t:'Auxilio',tipo:'num'},{t:'Incapacidades y licencias',tipo:'num'},{t:'Vacaciones',tipo:'num'},{t:'Días háb. vac.',tipo:'num'},{t:'Días cal. vac.',tipo:'num'},{t:'Extras y recargos',tipo:'num'},{t:'Comisiones y bonificación',tipo:'num'},{t:'No salarial',tipo:'num'},{t:'Devengado',tipo:'num'},{t:'Salud',tipo:'num'},{t:'Pensión',tipo:'num'},{t:'Solidaridad',tipo:'num'},{t:'Retención',tipo:'num'},{t:'Otros',tipo:'num'},{t:'Neto',tipo:'num'},{t:'IBC',tipo:'num'},{t:'Salud emp.',tipo:'num'},{t:'Pensión emp.',tipo:'num'},{t:'ARL',tipo:'num'},{t:'Caja',tipo:'num'},{t:'SENA',tipo:'num'},{t:'ICBF',tipo:'num'},{t:'Provisiones',tipo:'num'},{t:'Costo real',tipo:'num'}];
+    const filas=es.map(e=>{const r=res(e);return[e.id,e.nombre,Math.round(r.diasPag),Math.round(r.sueldo+r.permPago),Math.round(r.auxT),Math.round(r.incTot+r.licMat),Math.round(r.vacP),r.vacHab,Math.round(r.vacCal),Math.round(r.he),Math.round(r.com+r.bonifS),Math.round(r.noSal),Math.round(r.dev),Math.round(r.dS),Math.round(r.dP),Math.round(r.fsp),Math.round(r.ret),Math.round(r.dO),Math.round(r.neto),Math.round(r.ibc),Math.round(r.aS2),Math.round(r.aP2),Math.round(r.aARL),Math.round(r.aCaja),Math.round(r.aSENA),Math.round(r.aICBF),Math.round(r.prov),Math.round(r.costoReal)]});
+    const tot=filas.length?filas[0].map((_,i)=>i<2?'':filas.reduce((a,f)=>a+(+f[i]||0),0)):null;
+    if(tot)tot[1]='TOTALES';
+    const b=await XL.crear([{nombre:'Nómina',titulo:`${emp} · Resultados de nómina del ${fF(per.desde)} al ${fF(per.hasta)}`,columnas:cols,filas,totales:tot||undefined}]);
+    descargar(`Nomina_${per.desde}_${per.hasta}.xlsx`,b);
+  }catch(e){alert('No se pudo generar el Excel de la nómina: '+e.message)}
+}
+
+// ── Empleados: exportaciones ──
+function pdfEmpleados(){
+  const todos=S.empleados;
+  if(!todos.length){_pdfSimple('Listado de empleados','','No hay empleados registrados.','Empleados');return}
+  try{
+    const act=activos(),C=PDF.COLOR,d=PDF.doc({horizontal:true,margen:28});
+    let y=_pdfEncabezado(d,'Listado de empleados',`${todos.length} empleados · ${act.length} activos`);
+    const masa=act.reduce((a,e)=>a+(+e.salario||0),0);
+    y=_pdfTarjetas(d,y,[['Total empleados',String(todos.length),C.azul],['Activos',String(act.length),C.verde],['Retirados o inactivos',String(todos.length-act.length),C.gris],['Salario base mensual activos',fmt(masa),C.azulc]])+10;
+    const cols=[{t:'Identificación',w:1.25,a:'l'},{t:'Nombre',w:2.9,a:'l'},{t:'Cargo',w:2.2,a:'l'},{t:'Área',w:1.5,a:'l'},{t:'Segmento',w:1.4,a:'l'},{t:'Salario',w:1.2,a:'r'},{t:'Contrato',w:1.35,a:'l'},{t:'Riesgo',w:1.05,a:'l'},{t:'Estado',w:1.15,a:'l'},{t:'Ingreso',w:1.05,a:'c'}];
+    const filas=todos.map(e=>[e.id,e.nombre||'',e.cargo||'-',e.area||'-',e.segmento||'-',fmt(e.salario),e.contrato||'-',e.riesgo||'-',e.retirado?('Retirado'+(e.retiro?' '+fF(e.retiro):'')):(e.estado||'Activo'),fF(e.ingreso)]);
+    d.tabla({x:d.m,y,w:d.w-2*d.m,cols,tam:7.2,cabTam:7.2,padX:2.4,padY:3,filas,margenSup:30,margenInf:42});
+    _pdfPie(d,`NOMISENA v4 · Listado de empleados · Generado el ${new Date().toLocaleDateString('es-CO')}`);
+    descargar(`Empleados_${hoy()}.pdf`,d.blob());
+  }catch(e){alert('No se pudo generar el PDF de empleados: '+e.message)}
+}
+async function xlsxEmpleados(){
+  try{
+    const emp=nombreEmpresa()||'NOMISENA';
+    const cols=[{t:'Identificación'},{t:'Nombre'},{t:'Correo'},{t:'Cargo'},{t:'Área'},{t:'Segmento'},{t:'Salario',tipo:'num'},{t:'Auxilio de transporte'},{t:'Contrato'},{t:'Riesgo ARL'},{t:'Estado'},{t:'Fecha de ingreso',tipo:'fecha'},{t:'Fecha de retiro',tipo:'fecha'}];
+    const filas=S.empleados.map(e=>[e.id,e.nombre||'',e.correo||'',e.cargo||'',e.area||'',e.segmento||'',e.salario!=null?Math.round(+e.salario||0):null,e.aux_modo==='no'?'No aplica':auxTexto(e),e.contrato||'',e.riesgo||'',e.retirado?'Retirado':(e.estado||'Activo'),e.ingreso||'',e.retirado&&e.retiro?e.retiro:'']);
+    const b=await XL.crear([{nombre:'Empleados',titulo:`${emp} · Listado de empleados (${filas.length})`,columnas:cols,filas}]);
+    descargar(`Empleados_${hoy()}.xlsx`,b);
+  }catch(e){alert('No se pudo generar el Excel de empleados: '+e.message)}
+}
+
+// ── Prestaciones: exportaciones ──
+function _prestDatos(){
+  if(!S.prestCorte){const y=hoy().slice(0,4);S.prestCorte=hoy().slice(5,7)<='06'?y+'-06-30':y+'-12-31'}
+  const t=S.prestTipo||'prima',tit={prima:'Prima de servicios',cesantias:'Cesantías e intereses',vacaciones:'Vacaciones'}[t]||t;
+  const filas=NM.tablaPrestaciones(S,t,S.prestCorte,S.prestVar||{});
+  return{t,tit,corte:S.prestCorte,filas};
+}
+function pdfPrestaciones(){
+  try{
+    const {t,tit,corte,filas}=_prestDatos(),C=PDF.COLOR,d=PDF.doc({horizontal:true,margen:28});
+    let y=_pdfEncabezado(d,tit,`Corte al ${fF(corte)} · Periodo abierto ${fF(S.periodo.desde)} al ${fF(S.periodo.hasta)}`);
+    const dec=v=>(+v||0).toFixed(2).replace('.',',');
+    const cols=[{t:'Empleado',w:2.4,a:'l'},{t:'Desde',w:1.05,a:'l'},{t:'Variable mensual',w:1.15,a:'r'},{t:'Base',w:1.2,a:'r'},{t:'Días',w:0.8,a:'r'}];
+    if(t==='cesantias')cols.push({t:'Cesantías',w:1.2,a:'r'},{t:'Intereses',w:1.15,a:'r'});
+    if(t==='vacaciones')cols.push({t:'Causados',w:1.05,a:'r'},{t:'Disfrutados',w:1.05,a:'r'},{t:'Pendientes',w:1.05,a:'r'});
+    cols.push({t:'Valor',w:1.3,a:'r'});
+    const con=filas.filter(f=>!f.nota),notas=filas.filter(f=>f.nota),tot=con.reduce((a,f)=>a+(+f.valor||0),0);
+    const rows=con.map(f=>{
+      const vr=S.prestVar&&S.prestVar[f.e.id]!=null&&S.prestVar[f.e.id]!==''?S.prestVar[f.e.id]:(f.vari||0);
+      const r=[f.e.nombre,f.desde?fF(f.desde):'',nro(vr),nro(f.base),nro(f.dias)];
+      if(t==='cesantias')r.push(nro(f.ces),nro(f.intereses));
+      if(t==='vacaciones')r.push(dec(f.causados),dec(f.tomados),dec(f.pendientes));
+      r.push(nro(f.valor));return r;
+    });
+    rows.push(cols.map((_,i)=>i===0?'TOTALES':i===cols.length-1?nro(tot):''));
+    y=d.tabla({x:d.m,y,w:d.w-2*d.m,cols,tam:7.5,cabTam:7.5,padX:2.5,padY:3,filas:rows,resaltar:ri=>ri===rows.length-1?{neg:true,fondo:C.total}:null,margenSup:30,margenInf:42});
+    notas.forEach(f=>{y+=11;d.texto(d.recortar(`${f.e.nombre}: ${f.nota}`,d.w-2*d.m,7,false),d.m,y,{tam:7,color:C.gris})});
+    _pdfPie(d,`NOMISENA v4 · ${tit} al ${fF(corte)} · Cifras en pesos colombianos (COP)`);
+    descargar(`${t}_${corte}.pdf`,d.blob());
+  }catch(e){alert('No se pudo generar el PDF de prestaciones: '+e.message)}
+}
+async function xlsxPrestaciones(){
+  try{
+    const {t,tit,corte,filas}=_prestDatos(),emp=nombreEmpresa()||'NOMISENA';
+    const cols=[{t:'Empleado'},{t:'Desde',tipo:'fecha'},{t:'Variable mensual',tipo:'num'},{t:'Base',tipo:'num'},{t:'Días',tipo:'num'}];
+    if(t==='cesantias')cols.push({t:'Cesantías',tipo:'num'},{t:'Intereses',tipo:'num'});
+    if(t==='vacaciones')cols.push({t:'Causados',tipo:'dec'},{t:'Disfrutados',tipo:'dec'},{t:'Pendientes',tipo:'dec'});
+    cols.push({t:'Valor',tipo:'num'});
+    let tot=0;
+    const rows=filas.map(f=>{
+      if(f.nota){const r=[f.e.nombre];cols.slice(1).forEach((_,i)=>r.push(i===0?f.nota:''));return r}
+      const vr=S.prestVar&&S.prestVar[f.e.id]!=null&&S.prestVar[f.e.id]!==''?S.prestVar[f.e.id]:(f.vari||0);
+      const r=[f.e.nombre,f.desde||'',Math.round(+vr||0),Math.round(f.base||0),f.dias||0];
+      if(t==='cesantias')r.push(Math.round(f.ces||0),Math.round(f.intereses||0));
+      if(t==='vacaciones')r.push(f.causados||0,f.tomados||0,f.pendientes||0);
+      r.push(Math.round(f.valor||0));tot+=f.valor||0;return r;
+    });
+    const totRow=cols.map((_,i)=>i===0?'TOTALES':i===cols.length-1?Math.round(tot):'');
+    const b=await XL.crear([{nombre:tit,titulo:`${emp} · ${tit} al ${fF(corte)}`,columnas:cols,filas:rows,totales:totRow}]);
+    descargar(`${t}_${corte}.xlsx`,b);
+  }catch(e){alert('No se pudo generar el Excel de prestaciones: '+e.message)}
+}
 
 // ── Inicio ──
 function pInicio(){
@@ -976,7 +1362,7 @@ function verEstado(){const est=$('e-estado')?$('e-estado').value:'',w=$('e-retir
 function pPersonal(){
   const hay=S.empleados.length;
   const color=e=>/Retirado/.test(e.estado||'')?'tr2':/Activo/.test(e.estado||'')||!e.estado?'to':'ta';
-  $('f-personal').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Empleados</h1></div><button class="btn no-print" onclick="abrirEmp()">+ Nuevo</button></div><p class="ps">${activos().length} activos${S.empleados.length>activos().length?`, ${S.empleados.length-activos().length} inactivos o retirados`:''}.</p>
+  $('f-personal').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Empleados</h1></div><div class="fila no-print">${hay?`<button class="btn btn-blue" onclick="xlsxEmpleados()">Descargar Excel</button><button class="btn btn-blue" onclick="pdfEmpleados()">Descargar PDF</button>`:''}<button class="btn" onclick="abrirEmp()">+ Nuevo</button></div></div><p class="ps">${activos().length} activos${S.empleados.length>activos().length?`, ${S.empleados.length-activos().length} inactivos o retirados`:''}.</p>
   ${hay?`<div class="tw"><table><thead><tr><th>Identificación</th><th>Nombre</th><th>Cargo</th><th>Área</th><th>Segmento</th><th class="d">Salario</th><th>Contrato</th><th>Riesgo</th><th>Estado</th><th>Ingreso</th><th></th></tr></thead><tbody>${S.empleados.map(e=>`<tr><td>${esc(e.id)}</td><td><b>${esc(e.nombre)}</b>${e.correo?`<br><span class="fn">${esc(e.correo)}</span>`:''}${e.retirado?` <span class="tag tr2">Retiro ${fF(e.retiro)}</span>`:''}</td><td>${esc(e.cargo)}</td><td>${esc(e.area||'—')}</td><td>${esc(e.segmento||'—')}</td><td class="d">${fmt(e.salario)}</td><td>${esc(e.contrato)}${e.integral?' integral':''}</td><td>${esc(e.riesgo)}</td><td><span class="tag ${color(e)}">${esc(e.estado||'Activo')}</span></td><td>${fF(e.ingreso)}</td><td class="no-print"><button class="btn btn-sm btn-blue" onclick="abrirEmp('${esc(e.id)}')">Editar</button> <button class="btn btn-sm btn-red" onclick="borrarEmp('${esc(e.id)}')">Eliminar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="sb"><p>Todavía no hay empleados. Agregue el primero para empezar a liquidar.</p></div>`}`;
 }
 function abrirEmp(id){
@@ -1135,7 +1521,7 @@ function pNomina(){
   const hist=[...S.historial].sort((a,b)=>b.hasta.localeCompare(a.hasta));
   const hbV=vacs.reduce((a,x)=>a+x.r.vacHab,0),calV=vacs.reduce((a,x)=>a+x.r.vacCal,0),pagV=vacs.reduce((a,x)=>a+x.r.vacP,0),provV=vacs.reduce((a,x)=>a+x.r.pVac,0);
   const banner=vacs.length?`<div class="alert-info no-print"><b>🏖️ Vacaciones del periodo:</b> ${vacs.length} empleado(s) · ${hbV} días hábiles · ${calV} días calendario · pagadas ${fmt(pagV)} · provisión ${fmt(provV)}. <button class="btn btn-sm btn-blue" onclick="ir('vacaciones')">Gestionar vacaciones</button></div>`:'';
-  $('f-nomina').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Nómina del ${fF(per.desde)} al ${fF(per.hasta)}</h1></div><div class="fila no-print"><button class="btn btn-blue" onclick="xlsNomina()">Exportar a Excel</button><button class="btn btn-blue" onclick="window.print()">Imprimir</button><button class="btn" onclick="cerrar()">Cerrar nómina</button></div></div>
+  $('f-nomina').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Nómina del ${fF(per.desde)} al ${fF(per.hasta)}</h1></div><div class="fila no-print"><button class="btn btn-blue" onclick="xlsxNomina()">Descargar Excel</button><button class="btn btn-blue" onclick="pdfNomina()">Descargar PDF</button><button class="btn" onclick="window.print()">Imprimir</button><button class="btn" onclick="cerrar()">Cerrar nómina</button></div></div>
   <p class="ps">Al cerrar, la nómina queda guardada, los descansos pendientes pasan a la siguiente y se abre el periodo que sigue.</p>
   <div class="sb no-print"><div class="g3">${sele('Periodicidad',`onchange="cambiaPer(this.value,S.periodo.desde)"`,TIPOS_PERIODO,per.tipo)}${campo('Un día dentro del periodo',`type="date" value="${per.desde}" onchange="cambiaPer(S.periodo.tipo,this.value)"`)}<div class="nota" style="align-self:end"><b>${TIPO_PERIODO[per.tipo]} ${fF(per.desde)} al ${fF(per.hasta)}</b><br>${per.tipo==='diario'?'Liquida 1 día (salario ÷ 30).':per.tipo==='semanal'?'Liquida 7 días calendario continuos.':'Cada mes cuenta 30 días.'}</div></div></div>
   ${banner}
@@ -1162,12 +1548,6 @@ function reabrir(){
   S.pendientes.forEach(x=>{if(x.aplicadoEn===h.id){x.estado='pendiente';delete x.aplicadoEn}});
   S.novedades=h.nov;S.periodo={tipo:h.tipo,desde:h.desde,hasta:h.hasta};migrar(S.novedades,S.periodo);S.desp=null;guardar();ir('nomina');
 }
-function xlsNomina(){
-  const es=activos(),cols=['Identificación','Empleado','Días','Salario','Auxilio','Incapacidades y licencias','Vacaciones','Días háb. vac.','Días cal. vac.','Extras y recargos','Comisiones y bonificación','No salarial','Devengado','Salud','Pensión','Solidaridad','Retención','Otros','Neto','IBC','Salud emp.','Pensión emp.','ARL','Caja','SENA','ICBF','Provisiones','Costo real'];
-  const rows=es.map(e=>{const r=res(e);return[e.id,e.nombre,r.diasPag,r.sueldo+r.permPago,r.auxT,r.incTot+r.licMat,r.vacP,r.vacHab,r.vacCal,r.he,r.com+r.bonifS,r.noSal,r.dev,r.dS,r.dP,r.fsp,r.ret,r.dO,r.neto,r.ibc,r.aS2,r.aP2,r.aARL,r.aCaja,r.aSENA,r.aICBF,r.prov,r.costoReal]});
-  xls(`Nomina_${S.periodo.desde}_${S.periodo.hasta}.xls`,`${S.params.empresa} · Nómina ${S.periodo.desde} a ${S.periodo.hasta}`,cols,rows);
-}
-function xls(nombre,tit,cols,rows){descargar(nombre,`<html><head><meta charset="UTF-8"></head><body><div class="fl" style="margin:10px 0 6px">${esc(tit)}</div><table border="1"><tr>${cols.map(c=>`<th style="background:#1a3a6b;color:#fff">${esc(c)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></body></html>`,'application/vnd.ms-excel;charset=utf-8')}
 
 // ── Desprendible ──
 function pDesprendible(){
@@ -1180,7 +1560,7 @@ function pDesprendible(){
   let r,per,info;
   if(run){const f=run.filas.find(x=>x.empId===d.emp);r=f.r;per=run;info=f}else{const e=S.empleados.find(x=>x.id===d.emp);r=res(e);per=S.periodo;info=e}
   const dr=(l,v,c='var(--soft)',t)=>v||t?`<div class="dr ${t?'dr-tot':''}"><span>${l}</span><span style="color:${c};font-weight:${t?800:500}">${fmt(v)}</span></div>`:'';
-  F.innerHTML=`<div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div><button class="btn btn-sm" onclick="window.print()">🖨 Imprimir / PDF</button></div>
+  F.innerHTML=`<div class="fila ent no-print" style="margin-bottom:8px"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Desprendible de Pago</h1></div><button class="btn btn-sm btn-blue" onclick="pdfDesprendible()">Descargar PDF</button><button class="btn btn-sm btn-blue" onclick="xlsxDesprendible()">Descargar Excel</button><button class="btn btn-sm" onclick="window.print()">Imprimir</button></div>
   <div class="sb no-print"><div class="g2">${sele('Nómina',`onchange="S.desp.run=this.value;pDesprendible()"`,ops,d.run)}${sele('Empleado',`onchange="S.desp.emp=this.value;pDesprendible()"`,lista,d.emp)}</div></div>
   <div class="dp"><div class="dh"><img src="${logoSrc()}" alt="SENA"/><div><div style="color:#fff;font-size:13px;font-weight:800">${esc(S.params.empresa||'Empresa')}</div><div style="color:rgba(255,255,255,.7);font-size:10px">NIT: ${esc(S.params.nit)} · Período: ${fF(per.desde)} al ${fF(per.hasta)}${run?' · Nómina cerrada':''}</div></div></div>
   <div class="db"><div class="di" style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 12px;font-size:12px"><strong>Empleado:</strong><span style="font-weight:700;color:var(--azul)">${esc(info.nombre)}</span><strong>Cargo:</strong><span>${esc(info.cargo)}</span><strong>Salario base:</strong><span style="color:var(--verde);font-weight:700">${fmt(info.salario)}</span><strong>Riesgo ARL:</strong><span>${esc(info.riesgo)}</span><strong>Días pagados:</strong><span>${r.diasPag}</span><strong>IBC:</strong><span style="font-weight:700">${fmt(r.ibc)}</span><strong>Vacaciones:</strong><span>${r.vacCal?`${r.vacHab} días hábiles / ${r.vacCal} calendario`:'Sin vacaciones en el periodo'}</span></div>
@@ -1298,13 +1678,12 @@ function pPrestaciones(){
   const tit={prima:'Prima de servicios',cesantias:'Cesantías e intereses',vacaciones:'Vacaciones'}[t];
   const nota={prima:'Se paga a más tardar el 30 de junio y dentro de los primeros 20 días de diciembre (art. 306 CST).',cesantias:'Corte a 31 de diciembre. Cesantías al fondo antes del 15 de febrero; intereses al trabajador en enero.',vacaciones:'Consolidado a la fecha de corte: 15 días hábiles por año, sin extras ni trabajo en descanso.'}[t];
   const tot=filas.reduce((a,f)=>a+(f.valor||0),0);
-  $('f-prestaciones').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones sociales</h1></div><div class="fila no-print"><button class="btn btn-blue" onclick="xlsPrest()">Exportar a Excel</button><button class="btn btn-blue" onclick="window.print()">Imprimir</button></div></div><p class="ps">${nota}</p>
+  $('f-prestaciones').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><div class="pi">${ICONO[ACT]}</div><h1 class="pt">Prestaciones sociales</h1></div><div class="fila no-print"><button class="btn btn-blue" onclick="xlsxPrestaciones()">Descargar Excel</button><button class="btn btn-blue" onclick="pdfPrestaciones()">Descargar PDF</button><button class="btn" onclick="window.print()">Imprimir</button></div></div><p class="ps">${nota}</p>
   <div class="sb no-print"><div class="fila"><div class="seg">${[['prima','Prima'],['cesantias','Cesantías'],['vacaciones','Vacaciones']].map(o=>`<button class="${t===o[0]?'act':''}" onclick="S.prestTipo='${o[0]}';pPrestaciones()">${o[1]}</button>`).join('')}</div><label style="margin-left:12px"><span class="fl">Fecha de corte</span><input class="inp inp-sm" type="date" value="${S.prestCorte}" onchange="S.prestCorte=this.value;pPrestaciones()"/></label></div></div>
   <div class="sbt">${tit} al ${fF(S.prestCorte)}</div>
   <div class="tw"><table><thead><tr><th>Empleado</th><th>Desde</th><th class="d">Variable mensual</th><th class="d">Base</th><th class="d">Días</th>${t==='cesantias'?'<th class="d">Cesantías</th><th class="d">Intereses</th>':''}${t==='vacaciones'?'<th class="d">Causados</th><th class="d">Disfrutados</th><th class="d">Pendientes</th>':''}<th class="d">Valor</th></tr></thead><tbody>${filas.map(f=>f.nota?`<tr><td><b>${esc(f.e.nombre)}</b></td><td colspan="8">${f.nota}</td></tr>`:`<tr><td><b>${esc(f.e.nombre)}</b></td><td>${fF(f.desde)}</td><td class="d"><input type="number" aria-label="Variable mensual" value="${S.prestVar[f.e.id]??Math.round(f.vari)}" class="celda" style="width:96px;text-align:right" onchange="S.prestVar['${esc(f.e.id)}']=this.value;pPrestaciones()"/></td><td class="d">${fmt(f.base)}</td><td class="d">${f.dias}</td>${t==='cesantias'?`<td class="d">${fmt(f.ces)}</td><td class="d">${fmt(f.intereses)}</td>`:''}${t==='vacaciones'?`<td class="d">${f.causados.toFixed(2).replace('.',',')}</td><td class="d">${f.tomados}</td><td class="d">${f.pendientes.toFixed(2).replace('.',',')}</td>`:''}<td class="d"><b>${fmt(f.valor)}</b></td></tr>`).join('')||'<tr><td colspan="9">Sin empleados activos.</td></tr>'}</tbody><tfoot><tr><td colspan="${t==='prima'?5:t==='cesantias'?7:8}">Total</td><td class="d">${fmt(tot)}</td></tr></tfoot></table></div>
   <p class="nota" style="margin-top:8px">El variable mensual sale de las nóminas cerradas. Si no hay historial, escríbalo a mano. Solo cuenta extras, recargos, comisiones y bonificación salarial${t==='vacaciones'?', sin extras ni trabajo en descanso':''}.</p>`;
 }
-function xlsPrest(){const f=NM.tablaPrestaciones(S,S.prestTipo,S.prestCorte,S.prestVar);xls(`${S.prestTipo}_${S.prestCorte}.xls`,`${S.prestTipo} al ${S.prestCorte}`,['Empleado','Desde','Base','Días','Valor'],f.map(x=>[x.e.nombre,x.desde||'',Math.round(x.base||0),x.dias||0,x.valor||0]))}
 
 // ── Liquidación definitiva ──
 function pLiquidacion(){
