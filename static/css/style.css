@@ -144,3 +144,33 @@ textarea.inp{min-height:110px;font-weight:500;font-size:12px}
 a.btn,a.btn:visited{color:#fff;text-decoration:none;display:inline-block}
 .mensajes{margin-bottom:12px}
 .cards .card .cv small{font-size:11px;color:var(--mut);font-weight:700}
+
+/* Botón close modal - UI/UX expert design */
+.modal-close{
+  position:absolute;
+  top:12px;
+  right:12px;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  background:rgba(255,255,255,.1);
+  border:none;
+  cursor:pointer;
+  transition:all .2s ease;
+  z-index:10;
+}
+.modal-close:hover{
+  background:rgba(255,255,255,.2);
+}
+.modal-close:focus{
+  outline:2px solid var(--verde);
+  outline-offset:2px;
+}
+.modal-close .close-icon{
+  width:18px;
+  height:18px;
+  margin:auto;
+  position:relative;
+  left:50%;
+  transform:translateX(-50%);
+}

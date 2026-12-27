@@ -192,12 +192,18 @@ GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
-        'APP': {
-            'client_id': GOOGLE_CLIENT_ID,
-            'secret': GOOGLE_CLIENT_SECRET,
-            'key': '',
-        },
         'SCOPE': ['profile', 'email'],
         'AUTH_PARAMS': {'access_type': 'online'},
     }
 }
+
+# allauth mezcla las apps de SOCIALACCOUNT_PROVIDERS con las SocialApp de la
+# base de datos; si hay dos apps visibles para 'google', /accounts/login/
+# falla con MultipleObjectsReturned. Solo se inyecta 'APP' cuando el entorno
+# trae credenciales reales; sin ellas se usa la SocialApp de la base de datos.
+if GOOGLE_CLIENT_ID:
+    SOCIALACCOUNT_PROVIDERS['google']['APP'] = {
+        'client_id': GOOGLE_CLIENT_ID,
+        'secret': GOOGLE_CLIENT_SECRET,
+        'key': '',
+    }
