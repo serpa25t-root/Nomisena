@@ -73,7 +73,7 @@ def _build_user_context(request):
 @never_cache
 def home(request):
     """Vista principal que sirve la aplicación NOMISENA v4."""
-    html_path = os.path.join(settings.BASE_DIR, 'NOMISENA_V4_2026.html')
+    html_path = os.path.join(settings.BASE_DIR, 'templates', 'NOMISENA_V4_2026.html')
 
     try:
         with open(html_path, 'r', encoding='utf-8') as f:
