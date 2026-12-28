@@ -164,16 +164,25 @@ input{font:inherit}
 }
 .ns-widget__foot strong{color:rgba(255,255,255,0.84);font-weight:700}
 
-.ns-auth__features{display:flex;gap:26px;flex-wrap:wrap}
-.ns-auth__feature{display:flex;gap:12px;align-items:flex-start;flex:1 1 200px}
-.ns-auth__feature-icon{
-  width:34px;height:34px;border-radius:10px;
-  background:rgba(255,255,255,0.07);
+.ns-auth__features{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ns-auth__feature{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  gap:10px;padding:18px 14px;
+  border-radius:14px;
+  background:rgba(9, 27, 52, 0.30);
   border:1px solid rgba(255,255,255,0.11);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.ns-auth__feature-icon{
+  width:42px;height:42px;border-radius:12px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.13);
   display:flex;align-items:center;justify-content:center;
   color:#8DD89D;flex:0 0 auto;
+  margin:0 auto;
 }
-.ns-auth__feature-icon svg{width:17px;height:17px}
+.ns-auth__feature-icon svg{width:20px;height:20px;display:block}
 .ns-auth__feature strong{display:block;font-size:13px;font-weight:700;color:#F0F6F2;margin-bottom:3px}
 .ns-auth__feature span{display:block;font-size:12px;color:rgba(255,255,255,0.56);line-height:1.55}
 
