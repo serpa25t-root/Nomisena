@@ -1,14 +1,16 @@
 import json
 import os
 import re
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.conf import settings
 from django.middleware.csrf import get_token
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 from django.utils.html import escape
 from django.contrib.auth.decorators import login_required
+from .models import Empresa
 
 
 def _build_auth_block(request):
@@ -56,8 +58,9 @@ def _build_supabase_config():
 
 
 def _build_user_context(request):
+    csrf = get_token(request)
     if not request.user.is_authenticated:
-        return '<script>window.NOMISENA_USER=null;</script>'
+        return '<script>window.NOMISENA_USER=null;window.NOMISENA_CSRF=' + json.dumps(csrf) + ';</script>'
     perfil = getattr(request.user, 'perfil', None)
     payload = {
         'id': request.user.id,
@@ -66,7 +69,7 @@ def _build_user_context(request):
         'nombre': (request.user.get_full_name() or request.user.username or request.user.email or 'Usuario'),
         'rol': (perfil.get_rol_display() if perfil else ('Administrador' if request.user.is_superuser else 'Usuario')),
     }
-    return '<script>window.NOMISENA_USER=' + json.dumps(payload, ensure_ascii=False).replace('<', '\\u003c') + ';</script>'
+    return '<script>window.NOMISENA_USER=' + json.dumps(payload, ensure_ascii=False).replace('<', '\\u003c') + ';window.NOMISENA_CSRF=' + json.dumps(csrf) + ';</script>'
 
 
 @login_required
@@ -85,6 +88,95 @@ def home(request):
     html_content = html_content.replace('<!--AUTH_BLOCK-->', auth_block, 1)
     html_content = html_content.replace('<!--SUPABASE_CONFIG-->', _build_supabase_config() + _build_user_context(request), 1)
     return HttpResponse(html_content, content_type='text/html; charset=utf-8')
+
+
+def _empresa_del_usuario(user):
+    empresa = Empresa.objects.filter(owner=user).order_by('id').first()
+    if empresa:
+        return empresa
+    perfil = getattr(user, 'perfil', None)
+    if perfil and getattr(perfil, 'empresa_id', None):
+        empresa = perfil.empresa
+        if empresa and empresa.owner_id is None:
+            empresa.owner = user
+            empresa.save(update_fields=['owner'])
+        if empresa and empresa.owner_id == user.id:
+            return empresa
+    return Empresa.objects.create(owner=user, nombre='')
+
+
+ALLOWED_LOGO_EXT = {'.png', '.jpg', '.jpeg', '.svg', '.webp'}
+ALLOWED_LOGO_CT = {'image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'}
+MAX_LOGO_BYTES = 2 * 1024 * 1024
+
+
+
+def _logo_url(request, empresa):
+    if not empresa or not empresa.logo:
+        return None
+    try:
+        url = empresa.logo.url
+    except Exception:
+        return None
+    return request.build_absolute_uri(url) if request else url
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def api_empresa_apariencia(request):
+    empresa = _empresa_del_usuario(request.user)
+    if request.method == 'GET':
+        return JsonResponse({
+            'ok': True,
+            'nombre': empresa.nombre or '',
+            'color_fondo': empresa.color_fondo or '',
+            'logo_url': _logo_url(request, empresa),
+        })
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except Exception:
+        payload = request.POST
+    nombre = payload.get('nombre')
+    color_fondo = payload.get('color_fondo')
+    campos = []
+    if nombre is not None:
+        empresa.nombre = str(nombre).strip()[:200]
+        campos.append('nombre')
+    if color_fondo is not None:
+        empresa.color_fondo = str(color_fondo).strip()[:20]
+        campos.append('color_fondo')
+    if campos:
+        empresa.save(update_fields=campos)
+    return JsonResponse({
+        'ok': True,
+        'nombre': empresa.nombre or '',
+        'color_fondo': empresa.color_fondo or '',
+        'logo_url': _logo_url(request, empresa),
+    })
+
+
+@login_required
+@require_http_methods(['POST'])
+def api_empresa_logo(request):
+    archivo = request.FILES.get('logo')
+    if not archivo:
+        return JsonResponse({'ok': False, 'mensaje': 'No se recibió ningún archivo.'}, status=400)
+    nombre = (getattr(archivo, 'name', '') or '').lower()
+    ext = os.path.splitext(nombre)[1]
+    content_type = (getattr(archivo, 'content_type', '') or '').lower()
+    if ext not in ALLOWED_LOGO_EXT and content_type not in ALLOWED_LOGO_CT:
+        return JsonResponse({'ok': False, 'mensaje': 'Formato no admitido. Usa PNG, JPG, SVG o WebP.'}, status=400)
+    if archivo.size > MAX_LOGO_BYTES:
+        return JsonResponse({'ok': False, 'mensaje': 'La imagen debe pesar menos de 2 MB.'}, status=400)
+    empresa = _empresa_del_usuario(request.user)
+    if empresa.logo:
+        try:
+            empresa.logo.delete(save=False)
+        except Exception:
+            pass
+    empresa.logo = archivo
+    empresa.save(update_fields=['logo'])
+    return JsonResponse({'ok': True, 'url': _logo_url(request, empresa), 'mensaje': 'Logo guardado en tu cuenta.'})
 
 
 def _strip_template_tags(content):

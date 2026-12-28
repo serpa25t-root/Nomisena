@@ -172,7 +172,7 @@ async function subirLogo(file) {
   const sb = getCliente();
   if (!sb) return { ok: false, motivo: 'sin-configuracion', mensaje: 'Supabase no está configurado.' };
   const user = await usuarioActual();
-  if (!user) return { ok: false, motivo: 'sin-sesion', mensaje: 'Inicia sesión con Google para guardar el logo.' };
+  if (!user) return { ok: false, motivo: 'sin-sesion', mensaje: 'No hay sesión de Supabase activa. Inicia sesión en la aplicación y vuelve a intentarlo.' };
   const tipo = TIPOS.includes(file.type)
     ? file.type
     : (!file.type && /\.(png|jpe?g|svg|webp)$/i.test(file.name || '')
@@ -191,7 +191,7 @@ async function subirLogo(file) {
     const { data } = sb.storage.from(BUCKET).getPublicUrl(ruta);
     return { ok: true, url: data.publicUrl };
   } catch (e) {
-    return { ok: false, motivo: 'error', error: e, mensaje: 'No se pudo subir el logo a Supabase.' };
+    return { ok: false, motivo: 'error', error: e, mensaje: (e && e.message) ? `No se pudo subir el logo a Supabase: ${e.message}` : 'No se pudo subir el logo a Supabase.' };
   }
 }
 

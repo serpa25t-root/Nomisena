@@ -2,10 +2,20 @@ from django.db import models
 from django.conf import settings
 
 
+def logo_empresa_upload_to(instance, filename):
+    import os
+    from django.utils.text import get_valid_filename
+    base = get_valid_filename(os.path.basename(filename or 'logo'))
+    user_id = instance.owner_id or 'anon'
+    return f'logos_empresa/user_{user_id}/{base}'
+
+
 class Empresa(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='empresas', null=True, blank=True, verbose_name='Propietario')
     nombre = models.CharField('Nombre', max_length=200, default='')
     nit = models.CharField('NIT', max_length=20, default='')
+    logo = models.FileField('Logo', upload_to=logo_empresa_upload_to, null=True, blank=True)
+    color_fondo = models.CharField('Color de fondo', max_length=20, blank=True, default='')
     anio = models.IntegerField('Año', default=2026)
     smlv = models.DecimalField('SMLV', max_digits=15, decimal_places=2, default=1750905)
     aux_transp = models.DecimalField('Auxilio Transp.', max_digits=15, decimal_places=2, default=249095)

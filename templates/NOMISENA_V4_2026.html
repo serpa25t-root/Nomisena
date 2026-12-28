@@ -939,8 +939,46 @@ function asegurarAislamientoUsuario(){
 }
 function estadoActual(){return {params:S.params,empleados:S.empleados,novedades:S.novedades,vacaciones:S.vacaciones,periodo:S.periodo,pendientes:S.pendientes,historial:S.historial,empSel:S.empSel,branding:S.branding,normas:S.normas}}
 let _sbTimer=null,_sbEstado='sincronizado';
+function csrfToken(){if(window.NOMISENA_CSRF) return String(window.NOMISENA_CSRF); const m=document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):''}
+async function apiAparienciaGuardar(){
+  try{
+    const r=await fetch('/api/empresa/apariencia/',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({nombre:String((S.params&&S.params.empresa)||''),color_fondo:String((S.branding&&S.branding.fondo)||'')})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.ok){ console.error('apiAparienciaGuardar',r.status,d); return {ok:false,motivo:'error',mensaje:d.mensaje||('No se pudo guardar (HTTP '+r.status+').')}; }
+    return {ok:true,data:d};
+  }catch(e){ console.error('apiAparienciaGuardar',e); return {ok:false,motivo:'red',mensaje:'No se pudo conectar con el servidor.'}; }
+}
+async function apiAparienciaCargar(){
+  try{
+    const r=await fetch('/api/empresa/apariencia/',{method:'GET',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.ok){ console.error('apiAparienciaCargar',r.status,d); return {ok:false,mensaje:d.mensaje||('No se pudo cargar (HTTP '+r.status+').')}; }
+    return {ok:true,data:d};
+  }catch(e){ console.error('apiAparienciaCargar',e); return {ok:false,mensaje:'No se pudo conectar con el servidor.'}; }
+}
 function syncBadge(estado,texto){_sbEstado=estado;document.querySelectorAll('[data-sync-badge]').forEach(el=>{el.dataset.estado=estado;if(estado==='sin-sesion'){el.innerHTML='';const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent='Conectar con Google';b.onclick=()=>{const sb=window.NM_SUPABASE;if(sb)sb.iniciarSesionGoogle()};el.appendChild(b)}else{el.textContent=texto}})}
-function sincronizarSupabase(){const sb=window.NM_SUPABASE;if(!sb||!sb.configurado())return;clearTimeout(_sbTimer);_sbTimer=setTimeout(async()=>{syncBadge('cargando','Guardando en la nube…');const r=await sb.guardarEstado(estadoActual());if(r.ok)syncBadge('guardado','Guardado en tu cuenta');else if(r.motivo==='sin-sesion')syncBadge('sin-sesion','Conecta con Google para guardar en la nube');else syncBadge('error','No se pudo guardar en la nube')},450)}
+function sincronizarSupabase(){
+  clearTimeout(_sbTimer);
+  _sbTimer=setTimeout(async()=>{
+    if(USUARIO_ACTUAL){
+      syncBadge('cargando','Guardando…');
+      const r=await apiAparienciaGuardar();
+      if(r.ok){ syncBadge('guardado','Guardado en tu cuenta'); }
+      else { syncBadge('error', r.mensaje || 'No se pudo guardar en el servidor'); }
+      const sb=window.NM_SUPABASE;
+      if(sb&&sb.configurado()){
+        try{ const ses=await sb.asegurarSesion(); if(ses&&ses.ok) await sb.guardarEstado(estadoActual()); }catch(e){ console.warn('sync supabase secundaria',e); }
+      }
+      return;
+    }
+    const sb=window.NM_SUPABASE;if(!sb||!sb.configurado())return;
+    syncBadge('cargando','Guardando en la nube…');
+    const r=await sb.guardarEstado(estadoActual());
+    if(r.ok)syncBadge('guardado','Guardado en tu cuenta');
+    else if(r.motivo==='sin-sesion')syncBadge('sin-sesion','Conecta con Google para guardar en la nube');
+    else { console.error('sync supabase',r); syncBadge('error', r.mensaje || 'No se pudo guardar en la nube'); }
+  },450);
+}
 function guardar(){try{localStorage.setItem(LS,JSON.stringify(estadoActual()))}catch(e){}sincronizarSupabase()}
 function cargar(){
   try{
@@ -952,6 +990,44 @@ function cargar(){
   }catch(e){ S=vacio(); }
 }
 async function iniciarSupabase(){
+  if(USUARIO_ACTUAL){
+    const a=await apiAparienciaCargar();
+    if(a.ok && a.data){
+      S.params=S.params||{}; S.branding=S.branding||{};
+      if(a.data.nombre!==undefined && a.data.nombre!=='') S.params.empresa=a.data.nombre;
+      if(a.data.logo_url) S.branding.logo=a.data.logo_url;
+      if(a.data.color_fondo) S.branding.fondo=a.data.color_fondo;
+      try{localStorage.setItem(LS,JSON.stringify(estadoActual()))}catch(e){}
+      aplicarBranding();lado();if(ACT==='empresa')pEmpresa();
+      syncBadge('guardado','Guardado en tu cuenta');
+    }else{
+      syncBadge('guardado','Sesión activa');
+      if(a && a.mensaje) console.warn('apariencia:', a.mensaje);
+    }
+    const sb=window.NM_SUPABASE;
+    if(sb&&sb.configurado()){
+      try{
+        const ses=await sb.asegurarSesion();
+        const user = ses&&ses.ok ? ((ses.user)||await sb.usuarioActual()) : null;
+        if(user){
+          const r=await sb.cargarEstado();
+          if(r.ok&&r.estado){
+            const keepLogo=(S.branding&&S.branding.logo)||null;
+            const keepNombre=(S.params&&S.params.empresa)||'';
+            const keepFondo=(S.branding&&S.branding.fondo)||'';
+            S={...vacio(),...r.estado,params:{...JSON.parse(JSON.stringify(NM.PARAMS)),...(r.estado.params||{})}};
+            migrar(S.novedades,S.periodo);
+            if(keepNombre) S.params.empresa=keepNombre;
+            if(keepLogo) { S.branding=S.branding||{}; S.branding.logo=keepLogo; }
+            if(keepFondo){ S.branding=S.branding||{}; S.branding.fondo=keepFondo; }
+            try{localStorage.setItem(LS,JSON.stringify(estadoActual()))}catch(e){}
+            aplicarBranding();lado();if(ACT==='empresa')pEmpresa();
+          }
+        }
+      }catch(e){ console.warn('sync supabase secundaria carga',e); }
+    }
+    return;
+  }
   const sb=window.NM_SUPABASE;if(!sb||!sb.configurado()){syncBadge('error','Sin conexión a la nube');return}
   const ses=await sb.asegurarSesion();
   if(!ses.ok){ syncBadge(ses.motivo==='sin-sesion'?'sin-sesion':'error','Conecta con Google para sincronizar'); return }
@@ -970,13 +1046,13 @@ async function iniciarSupabase(){
     aplicarBranding();lado();if(ACT==='empresa')pEmpresa();
     syncBadge('guardado',r.migrado?'Datos migrados a tu cuenta':'Guardado en tu cuenta');
   }else if(r.ok){
-    // Usuario autenticado sin estado en nube: NO reutilizar datos locales de otro contexto.
     S=vacio();
     try{localStorage.setItem(LS,JSON.stringify(estadoActual()))}catch(e){}
     aplicarBranding();lado();if(ACT==='empresa')pEmpresa();
     syncBadge('guardado','Cuenta nueva sincronizada');
   }else{
-    syncBadge('error','No se pudo cargar de la nube');
+    console.error('iniciarSupabase cargarEstado',r);
+    syncBadge('error', r.mensaje || 'No se pudo cargar de la nube');
   }
 }
 async function cerrarSesionNomisena(ev){
@@ -996,7 +1072,34 @@ const LOGO_TIPOS=['image/png','image/jpeg','image/svg+xml','image/webp'];
 function aplicarBranding(){try{const b=S.branding||{},logo=b.logo||LOGO,nombre=nombreMarca();if(b.fondo)document.documentElement.style.setProperty('--fondo',b.fondo);else document.documentElement.style.removeProperty('--fondo');document.querySelectorAll('[data-logo],[data-logo-prev]').forEach(i=>{i.src=logo;i.alt='Logo de '+nombre});document.querySelectorAll('[data-brand-name]').forEach(el=>{el.textContent=nombre;el.title=nombre+' · Clic para editar el nombre de la empresa'});const cv=$('brand-color-valor');if(cv)cv.textContent=b.fondo||PRESETS_FONDO[0];document.querySelectorAll('#brand-swatches [data-c]').forEach(x=>x.setAttribute('aria-checked',String((b.fondo||PRESETS_FONDO[0])===x.dataset.c)))}catch(e){}}
 function brandEstado(id,estado,texto){const el=id&&$(id);if(!el)return;el.dataset.estado=estado||'vacio';el.textContent=texto||'';if(estado==='error')el.setAttribute('role','alert');else el.setAttribute('role','status')}
 function brandEstadoId(inp){return inp&&inp.dataset.estado?inp.dataset.estado:(inp&&inp.id==='emp-logo-file'?'emp-logo-estado':'brand-logo-estado')}
-async function cambiarLogo(inp,archivo){const f=archivo||(inp.files&&inp.files[0]),estado=brandEstadoId(inp);if(!f)return;const okTipo=LOGO_TIPOS.includes(f.type)||(!f.type&&/\.(png|jpe?g|svg|webp)$/i.test(f.name));if(!okTipo){brandEstado(estado,'error','Formato no admitido. Usa PNG, JPG, SVG o WebP.');inp.value='';return}if(f.size>2*1024*1024){brandEstado(estado,'error','La imagen debe pesar menos de 2 MB.');inp.value='';return}const sb=window.NM_SUPABASE;if(!sb||!sb.configurado()){brandEstado(estado,'error','Supabase no está configurado.');inp.value='';return}brandEstado(estado,'cargando','Subiendo imagen…');const r=await sb.subirLogo(f);if(!r.ok){brandEstado(estado,'error',r.mensaje||'No se pudo subir el logo.');inp.value='';return}S.branding=S.branding||{};S.branding.logo=r.url;aplicarBranding();guardar();brandEstado(estado,'guardado','Logo guardado en tu cuenta.');inp.value=''}
+async function cambiarLogo(inp,archivo){
+  const f=archivo||(inp.files&&inp.files[0]),estado=brandEstadoId(inp);if(!f)return;
+  const okTipo=LOGO_TIPOS.includes(f.type)||(!f.type&&/\.(png|jpe?g|svg|webp)$/i.test(f.name));
+  if(!okTipo){brandEstado(estado,'error','Formato no admitido. Usa PNG, JPG, SVG o WebP.');inp.value='';return}
+  if(f.size>2*1024*1024){brandEstado(estado,'error','La imagen debe pesar menos de 2 MB.');inp.value='';return}
+  brandEstado(estado,'cargando','Subiendo imagen…');
+  if(USUARIO_ACTUAL){
+    try{
+      const fd=new FormData(); fd.append('logo', f);
+      const resp=await fetch('/api/empresa/logo/',{method:'POST',credentials:'same-origin',headers:{'X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:fd});
+      const data=await resp.json().catch(()=>({}));
+      if(!resp.ok||!data.ok){
+        const msg=data.mensaje || ('No se pudo guardar el logo (HTTP '+resp.status+').');
+        console.error('subir logo django',resp.status,data);
+        brandEstado(estado,'error',msg); inp.value=''; return;
+      }
+      S.branding=S.branding||{}; S.branding.logo=data.url; aplicarBranding(); guardar();
+      brandEstado(estado,'guardado', data.mensaje || 'Logo guardado en tu cuenta.'); inp.value=''; return;
+    }catch(e){
+      console.error('subir logo django',e);
+      brandEstado(estado,'error','No se pudo conectar con el servidor para guardar el logo.'); inp.value=''; return;
+    }
+  }
+  const sb=window.NM_SUPABASE;if(!sb||!sb.configurado()){brandEstado(estado,'error','Supabase no está configurado.');inp.value='';return}
+  const r=await sb.subirLogo(f);
+  if(!r.ok){ console.error('subir logo supabase',r); brandEstado(estado,'error',r.mensaje||'No se pudo subir el logo.');inp.value='';return}
+  S.branding=S.branding||{};S.branding.logo=r.url;aplicarBranding();guardar();brandEstado(estado,'guardado','Logo guardado en tu cuenta.');inp.value='';
+}
 function cambiarFondo(v){S.branding=S.branding||{};S.branding.fondo=v;guardar();aplicarBranding();const ci=$('brand-fondo');if(ci)ci.value=v;const cv=$('brand-color-valor');if(cv)cv.textContent=v;document.querySelectorAll('#brand-swatches [data-c]').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.c===v)))}
 function restablecerBranding(){S.branding={logo:null,fondo:null};guardar();aplicarBranding();abrirBranding();}
 function bloqueLogo(idPrev,idInput,idEstado){return `<label class="brand-dropzone" for="${idInput}" data-dropzone>
