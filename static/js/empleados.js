@@ -428,11 +428,13 @@ function guardarTrabajador(){
     if (typeof ir === 'function') { ir('inicio'); }
   } else {
     try {
-      var empleados = JSON.parse(localStorage.getItem('NOMISENA_EMP') || '[]');
+      var owner = (window.NOMISENA_USER && window.NOMISENA_USER.id) ? String(window.NOMISENA_USER.id) : 'anon';
+      var key = 'nomisena_v4__u_' + owner + '__emp';
+      var empleados = JSON.parse(localStorage.getItem(key) || '[]');
       var idx = empleados.findIndex(function(e){ return e.id === documento; });
       if (idx >= 0) { Object.assign(empleados[idx], empleadoData); }
       else { empleados.push(empleadoData); }
-      localStorage.setItem('NOMISENA_EMP', JSON.stringify(empleados));
+      localStorage.setItem(key, JSON.stringify(empleados));
       alert('Empleado ' + documento + ' guardado correctamente.');
     } catch(e) {
       alert('Error al guardar: ' + e.message);

@@ -3,6 +3,7 @@ from django.conf import settings
 
 
 class Empresa(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='empresas', null=True, blank=True, verbose_name='Propietario')
     nombre = models.CharField('Nombre', max_length=200, default='')
     nit = models.CharField('NIT', max_length=20, default='')
     anio = models.IntegerField('Año', default=2026)
@@ -77,7 +78,8 @@ class Empleado(models.Model):
         ('AP', 'AP - Aprendiz'),
         ('OT', 'OT - Otro'),
     ]
-    documento = models.CharField('Documento', max_length=20, unique=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='empleados_core', null=True, blank=True, verbose_name='Propietario')
+    documento = models.CharField('Documento', max_length=20)
     nombre = models.CharField('Nombre', max_length=200)
     cargo = models.CharField('Cargo', max_length=100, blank=True)
     salario_base = models.DecimalField('Salario Base', max_digits=15, decimal_places=2, default=0)
@@ -93,6 +95,9 @@ class Empleado(models.Model):
     class Meta:
         verbose_name = 'Empleado'
         verbose_name_plural = 'Empleados'
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'documento'], name='core_empleado_owner_documento_uniq'),
+        ]
 
     def __str__(self):
         return f'{self.documento} - {self.nombre}'
@@ -125,6 +130,7 @@ class Perfil(models.Model):
 
 
 class Novedad(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='novedades', null=True, blank=True, verbose_name='Propietario')
     tipo = models.CharField('Tipo', max_length=50)
     descripcion = models.CharField('Descripción', max_length=200, blank=True)
     dias_horas = models.CharField('Días/Horas', max_length=50)
@@ -134,12 +140,16 @@ class Novedad(models.Model):
     class Meta:
         verbose_name = 'Novedad'
         verbose_name_plural = 'Novedades'
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'tipo'], name='core_novedad_owner_tipo_uniq'),
+        ]
 
     def __str__(self):
         return f'{self.tipo} - {self.descripcion or ""}'
 
 
 class PeriodoLiquidacion(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='periodos_liquidacion', null=True, blank=True, verbose_name='Propietario')
     mes = models.IntegerField('Mes', default=1)
     anio = models.IntegerField('Año', default=2026)
     fecha_desde = models.DateField('Desde')
@@ -150,7 +160,9 @@ class PeriodoLiquidacion(models.Model):
     class Meta:
         verbose_name = 'Periodo de Liquidación'
         verbose_name_plural = 'Periodos de Liquidación'
-        unique_together = ['mes', 'anio']
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'mes', 'anio'], name='core_periodo_owner_mes_anio_uniq'),
+        ]
 
     def __str__(self):
         return f'{self.get_anio()}-{self.mes:02d}'

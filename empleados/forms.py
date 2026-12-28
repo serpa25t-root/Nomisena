@@ -7,6 +7,10 @@ from .models import Empleado, valida_documento
 class EmpleadoForm(forms.ModelForm):
     """Formulario para registro y edición de empleados."""
 
+    def __init__(self, *args, owner=None, **kwargs):
+        self.owner = owner
+        super().__init__(*args, **kwargs)
+
     class Meta:
         model = Empleado
         fields = [
@@ -72,8 +76,10 @@ class EmpleadoForm(forms.ModelForm):
         """Validación adicional del documento en el formulario."""
         documento = self.cleaned_data.get('documento')
         if documento:
-            # Verificar que no esté ya registrado (excluyendo la instancia actual)
             qs = Empleado.objects.filter(documento=documento)
+            owner = self.owner or getattr(self.instance, 'owner', None)
+            if owner is not None:
+                qs = qs.filter(owner=owner)
             if self.instance and self.instance.pk:
                 qs = qs.exclude(pk=self.instance.pk)
             if qs.exists():

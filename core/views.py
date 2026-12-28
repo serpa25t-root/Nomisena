@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from django.http import Http404, HttpResponse
@@ -18,28 +19,54 @@ def _build_auth_block(request):
         logout_url = reverse('account_logout')
         csrf = get_token(request)
         return f"""
-    <div style="margin-top:10px;padding:10px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.08)">
-      <div style="font-size:10px;color:rgba(255,255,255,.62);letter-spacing:.4px;text-transform:uppercase;font-weight:800">Sesión activa</div>
-      <div style="margin-top:4px;font-size:12px;color:#fff;font-weight:800;line-height:1.3">{escape(nombre)}</div>
-      <div style="margin-top:2px;font-size:10px;color:rgba(255,255,255,.72)">{escape(str(rol))}</div>
-      <form method="post" action="{logout_url}" style="margin-top:8px">
-        <input type="hidden" name="csrfmiddlewaretoken" value="{csrf}">
-        <input type="hidden" name="next" value="{reverse('account_login')}">
-        <button type="submit" class="btn btn-sm btn-full" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;gap:6px">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;flex:0 0 14px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    <div style=\"margin-top:10px;padding:10px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.08)\">
+      <div style=\"font-size:10px;color:rgba(255,255,255,.62);letter-spacing:.4px;text-transform:uppercase;font-weight:800\">Sesión activa</div>
+      <div style=\"margin-top:4px;font-size:12px;color:#fff;font-weight:800;line-height:1.3\">{escape(nombre)}</div>
+      <div style=\"margin-top:2px;font-size:10px;color:rgba(255,255,255,.72)\">{escape(str(rol))}</div>
+      <form method=\"post\" action=\"{logout_url}\" style=\"margin-top:8px\" onsubmit=\"return window.cerrarSesionNomisena?window.cerrarSesionNomisena(event):true\">
+        <input type=\"hidden\" name=\"csrfmiddlewaretoken\" value=\"{csrf}\">
+        <input type=\"hidden\" name=\"next\" value=\"{reverse('account_login')}\">
+        <button type=\"submit\" class=\"btn btn-sm btn-full\" style=\"background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;gap:6px\">
+          <svg class=\"ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" style=\"width:14px;height:14px;flex:0 0 14px\"><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" y1=\"12\" x2=\"9\" y2=\"12\"/></svg>
           Cerrar sesión
         </button>
       </form>
     </div>"""
     login_url = reverse('account_login')
     return f"""
-    <div style="margin-top:10px;padding:10px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.08)">
-      <div style="font-size:11px;color:rgba(255,255,255,.78);margin-bottom:8px">No has iniciado sesión</div>
-      <a href="{login_url}" class="btn btn-sm btn-full" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#2db340;color:#fff;font-size:11px">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;flex:0 0 14px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+    <div style=\"margin-top:10px;padding:10px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.08)\">
+      <div style=\"font-size:11px;color:rgba(255,255,255,.78);margin-bottom:8px\">No has iniciado sesión</div>
+      <a href=\"{login_url}\" class=\"btn btn-sm btn-full\" style=\"display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#2db340;color:#fff;font-size:11px\">
+        <svg class=\"ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" style=\"width:14px;height:14px;flex:0 0 14px\"><path d=\"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4\"/><polyline points=\"10 17 15 12 10 7\"/><line x1=\"15\" y1=\"12\" x2=\"3\" y2=\"12\"/></svg>
         Iniciar sesión
       </a>
     </div>"""
+
+
+def _build_supabase_config():
+    url = os.environ.get('SUPABASE_URL', '')
+    publishable = os.environ.get('SUPABASE_PUBLISHABLE_KEY', '') or os.environ.get('SUPABASE_ANON_KEY', '')
+    bucket = os.environ.get('SUPABASE_STORAGE_BUCKET', 'logos-empresa')
+    config = {
+        'url': '' if 'TU-PROYECTO' in url else url,
+        'publishableKey': publishable,
+        'bucket': bucket,
+    }
+    return '<script>window.NOMISENA_SUPABASE=' + json.dumps(config, ensure_ascii=False).replace('<', '\\u003c') + ';</script>'
+
+
+def _build_user_context(request):
+    if not request.user.is_authenticated:
+        return '<script>window.NOMISENA_USER=null;</script>'
+    perfil = getattr(request.user, 'perfil', None)
+    payload = {
+        'id': request.user.id,
+        'email': (request.user.email or '').strip().lower(),
+        'username': request.user.username or '',
+        'nombre': (request.user.get_full_name() or request.user.username or request.user.email or 'Usuario'),
+        'rol': (perfil.get_rol_display() if perfil else ('Administrador' if request.user.is_superuser else 'Usuario')),
+    }
+    return '<script>window.NOMISENA_USER=' + json.dumps(payload, ensure_ascii=False).replace('<', '\\u003c') + ';</script>'
 
 
 @login_required
@@ -56,6 +83,7 @@ def home(request):
 
     auth_block = _build_auth_block(request)
     html_content = html_content.replace('<!--AUTH_BLOCK-->', auth_block, 1)
+    html_content = html_content.replace('<!--SUPABASE_CONFIG-->', _build_supabase_config() + _build_user_context(request), 1)
     return HttpResponse(html_content, content_type='text/html; charset=utf-8')
 
 

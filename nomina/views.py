@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 def nomina_periodos(request):
     """Vista para listar periodos de nómina."""
     from core.models import PeriodoLiquidacion
-    periodos = PeriodoLiquidacion.objects.all().order_by('-anio', '-mes')
+    periodos = PeriodoLiquidacion.objects.filter(owner=request.user).order_by('-anio', '-mes')
     return render(request, 'nomina/periodos.html', {'periodos': periodos})
 
 
@@ -24,13 +24,12 @@ def nomina_calcular(request):
         mes = request.POST.get('mes', '')
         anio = request.POST.get('anio', '')
         try:
-            empleado = Empleado.objects.get(documento=doc)
+            empleado = Empleado.objects.get(documento=doc, owner=request.user)
             periodo, created = PeriodoLiquidacion.objects.get_or_create(
+                owner=request.user,
                 mes=int(mes), anio=int(anio),
                 defaults={'fecha_desde': f'{anio}-{mes}-01', 'fecha_hasta': f'{anio}-{mes}-30'}
             )
-            # Aquí se integraría el motor NM de cálculo
-            # Por ahora, registro creado con estado borrador
             DetalleNominas.objects.get_or_create(
                 empleado=empleado, periodo=periodo,
                 defaults={'fecha': periodo.fecha_desde, 'devengados': 0, 'deducciones': 0, 'liquido': 0, 'estado': 'borrador'}

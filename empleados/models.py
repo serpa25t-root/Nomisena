@@ -24,12 +24,12 @@ class Empleado(models.Model):
         ('AP', 'AP - Aprendiz'),
         ('OT', 'OT - Otro'),
     ]
-    
+
+    owner = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='empleados', null=True, blank=True, verbose_name='Propietario')
     # Validación personalizada para el documento
     documento = models.CharField(
         'Documento',
         max_length=20,
-        unique=True,
         validators=[valida_documento],
         help_text="Número de documento de identidad (7-20 caracteres, solo números y letras)"
     )
@@ -49,6 +49,9 @@ class Empleado(models.Model):
         verbose_name = 'Empleado'
         verbose_name_plural = 'Empleados'
         ordering = ['nombre']
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'documento'], name='empleados_owner_documento_uniq'),
+        ]
 
     def __str__(self):
         return f'{self.documento} - {self.nombre}'

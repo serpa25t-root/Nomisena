@@ -7,7 +7,7 @@
   <title>Crear cuenta | NOMISENA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"/>
   <link rel="alternate icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}"/>
@@ -52,8 +52,11 @@
           </header>
 
           {% if form.non_field_errors %}
-          <div class="ns-alert ns-alert--error" role="alert">
-            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+          <div class="ns-alert ns-alert--error" role="alert" aria-live="polite">
+            <span class="ns-alert__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><circle cx="12" cy="15.5" r=".7" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div class="ns-alert__content">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
           </div>
           {% endif %}
 

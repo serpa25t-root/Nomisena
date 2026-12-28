@@ -1,12 +1,20 @@
 from django.db import models
-from django.utils import timezone
 from .models import Empleado
 
 
-def crear_empleado(data):
+def _scoped(owner):
+    if owner is None or not getattr(owner, 'is_authenticated', False):
+        return Empleado.objects.none()
+    return Empleado.objects.filter(owner=owner)
+
+
+def crear_empleado(data, owner=None):
     """Crea un nuevo empleado con validación de duplicados."""
     try:
+        if owner is None or not getattr(owner, 'is_authenticated', False):
+            return None, "Usuario no autenticado"
         empleado = Empleado.objects.create(
+            owner=owner,
             documento=data.get('documento', ''),
             nombre=data.get('nombre', ''),
             cargo=data.get('cargo', ''),
@@ -25,10 +33,10 @@ def crear_empleado(data):
         return None, str(e)
 
 
-def actualizar_empleado(empleado_id, data):
+def actualizar_empleado(empleado_id, data, owner=None):
     """Actualiza los datos de un empleado existente."""
     try:
-        empleado = Empleado.objects.get(pk=empleado_id)
+        empleado = _scoped(owner).get(pk=empleado_id)
         empleado.documento = data.get('documento', empleado.documento)
         empleado.nombre = data.get('nombre', empleado.nombre)
         empleado.cargo = data.get('cargo', empleado.cargo)
@@ -51,17 +59,17 @@ def actualizar_empleado(empleado_id, data):
         return None, str(e)
 
 
-def obtener_empleado(documento):
+def obtener_empleado(documento, owner=None):
     """Obtiene un empleado por su documento."""
     try:
-        return Empleado.objects.get(documento=documento), None
+        return _scoped(owner).get(documento=documento), None
     except Empleado.DoesNotExist:
         return None, "Empleado no encontrado"
 
 
-def listar_empleados(filtros=None):
+def listar_empleados(filtros=None, owner=None):
     """Lista empleados con filtros opcionales."""
-    qs = Empleado.objects.all()
+    qs = _scoped(owner)
     if filtros:
         if 'retirado' in filtros:
             qs = qs.filter(retirado=filtros['retirado'])
@@ -75,10 +83,10 @@ def listar_empleados(filtros=None):
     return qs.distinct()
 
 
-def eliminar_empleado(documento):
+def eliminar_empleado(documento, owner=None):
     """Elimina un empleado por documento."""
     try:
-        empleado = Empleado.objects.get(documento=documento)
+        empleado = _scoped(owner).get(documento=documento)
         empleado.delete()
         return True, None
     except Empleado.DoesNotExist:
@@ -87,11 +95,11 @@ def eliminar_empleado(documento):
         return False, str(e)
 
 
-def contar_empleados_activos():
+def contar_empleados_activos(owner=None):
     """Retorna la cantidad de empleados activos (no retirados)."""
-    return Empleado.objects.filter(retirado=False).count()
+    return _scoped(owner).filter(retirado=False).count()
 
 
-def contar_empleados_totales():
+def contar_empleados_totales(owner=None):
     """Retorna la cantidad total de empleados."""
-    return Empleado.objects.count()
+    return _scoped(owner).count()

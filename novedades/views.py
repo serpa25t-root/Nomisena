@@ -1,13 +1,13 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
-from core.models import Empleado, Empresa, Novedad, PeriodoLiquidacion, DetalleNominas
+from core.models import Novedad
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def novedad_list(request):
-    novedades = Novedad.objects.all()
+    novedades = Novedad.objects.filter(owner=request.user)
     return render(request, 'novedades/list.html', {'novedades': novedades})
 
 
@@ -22,6 +22,7 @@ def novedad_create(request):
         valor = request.POST.get('valor') or '0'
 
         Novedad.objects.create(
+            owner=request.user,
             tipo=tipo, descripcion=descripcion, activo=activo,
             dias_horas=dias_horas, valor=valor
         )
@@ -32,7 +33,7 @@ def novedad_create(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def novedad_update(request, tipo):
-    novedad = get_object_or_404(Novedad, tipo=tipo)
+    novedad = get_object_or_404(Novedad, tipo=tipo, owner=request.user)
     if request.method == 'POST':
         novedad.descripcion = request.POST.get('descripcion', novedad.descripcion)
         novedad.activo = 'activo' in request.POST
@@ -46,7 +47,7 @@ def novedad_update(request, tipo):
 @login_required
 @require_http_methods(["POST"])
 def novedad_delete(request, tipo):
-    novedad = get_object_or_404(Novedad, tipo=tipo)
+    novedad = get_object_or_404(Novedad, tipo=tipo, owner=request.user)
     try:
         novedad.delete()
         return redirect('novedad_list')
