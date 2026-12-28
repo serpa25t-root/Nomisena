@@ -7,7 +7,7 @@
   <title>Iniciar sesión | NOMISENA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&family=Merriweather:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"/>
   <link rel="alternate icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}"/>
@@ -15,6 +15,24 @@
 <body>
   <div class="ns-auth">
     <aside class="ns-auth__brand" aria-label="Identidad NOMISENA">
+      <div class="ns-auth__art" aria-hidden="true">
+        <div class="ns-auth__grid"></div>
+        <div class="ns-auth__orb ns-auth__orb--a"></div>
+        <div class="ns-auth__orb ns-auth__orb--b"></div>
+        <svg class="ns-auth__lines" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#2DB340;stop-opacity:0.34"/>
+              <stop offset="100%" style="stop-color:#2DB340;stop-opacity:0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="480" cy="120" r="190" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+          <circle cx="480" cy="120" r="280" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+          <circle cx="480" cy="120" r="110" fill="none" stroke="rgba(45,179,64,0.14)" stroke-width="1"/>
+          <path d="M-30 520 C 120 430, 260 560, 420 445 S 620 270, 720 350" fill="none" stroke="url(#g1)" stroke-width="1.2"/>
+        </svg>
+      </div>
+
       <div class="ns-auth__brand-inner">
         <div class="ns-auth__brand-top">
           <div class="ns-auth__logo-mark" aria-hidden="true">
@@ -26,14 +44,34 @@
           </div>
           <div class="ns-auth__brand-name">
             <span class="ns-auth__name">NOMISENA</span>
-            <span class="ns-auth__tag">Gestión inteligente de nómina colombiana</span>
+            <span class="ns-auth__tag">Nómina colombiana · Edición empresarial</span>
           </div>
         </div>
 
         <div class="ns-auth__hero">
-          <p class="ns-auth__eyebrow">Plataforma empresarial</p>
-          <h1 class="ns-auth__headline">Todo el control de tu nómina, en un solo lugar.</h1>
-          <p class="ns-auth__lead">Gestiona trabajadores, novedades, liquidaciones y procesos de nómina con una plataforma diseñada para simplificar tu gestión empresarial.</p>
+          <p class="ns-auth__eyebrow">Plataforma de gestión</p>
+          <h1 class="ns-auth__headline">Tu nómina, bajo control y sin fricción.</h1>
+          <p class="ns-auth__lead">Centraliza personal, novedades y liquidaciones en un espacio seguro, claro y pensado para equipos en Colombia.</p>
+        </div>
+
+        <div class="ns-auth__widget" aria-label="Resumen operativo">
+          <div class="ns-widget__head">
+            <span class="ns-widget__title">Colaboradores activos</span>
+            <span class="ns-widget__status"><i aria-hidden="true"></i> Operación al día</span>
+          </div>
+          <div class="ns-widget__bars" aria-hidden="true">
+            <span style="--h:38%"></span>
+            <span style="--h:56%"></span>
+            <span style="--h:47%"></span>
+            <span style="--h:72%"></span>
+            <span style="--h:64%"></span>
+            <span style="--h:88%"></span>
+            <span style="--h:78%"></span>
+          </div>
+          <div class="ns-widget__foot">
+            <span>Planilla actualizada</span>
+            <strong>Acceso protegido</strong>
+          </div>
         </div>
 
         <div class="ns-auth__features" aria-label="Características">
@@ -48,53 +86,13 @@
           </div>
           <div class="ns-auth__feature">
             <span class="ns-auth__feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12.75 11.25 15 15 9.75"/><path d="M3.75 6.75h16.5v10.5H3.75z"/></svg>
             </span>
             <div>
               <strong>Cálculos confiables</strong>
               <span>Procesos de nómina claros y consistentes.</span>
             </div>
           </div>
-          <div class="ns-auth__feature">
-            <span class="ns-auth__feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-            </span>
-            <div>
-              <strong>Control en tiempo real</strong>
-              <span>Seguimiento de novedades y liquidaciones.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="ns-auth__trust">
-          <span class="ns-auth__trust-dot"></span>
-          <span>Acceso seguro para tu equipo</span>
-        </div>
-      </div>
-
-      <div class="ns-auth__art" aria-hidden="true">
-        <div class="ns-auth__orb ns-auth__orb--a"></div>
-        <div class="ns-auth__orb ns-auth__orb--b"></div>
-        <svg class="ns-auth__lines" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" style="stop-color:#2DB340;stop-opacity:0.55"/>
-              <stop offset="100%" style="stop-color:#2DB340;stop-opacity:0"/>
-            </linearGradient>
-          </defs>
-          <circle cx="460" cy="140" r="220" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-          <circle cx="460" cy="140" r="300" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-          <circle cx="460" cy="140" r="140" fill="none" stroke="rgba(45,179,64,0.25)" stroke-width="1"/>
-          <path d="M-20 520 C 120 420, 260 560, 420 440 S 620 260, 700 340" fill="none" stroke="url(#g1)" stroke-width="1.5"/>
-          <path d="M-20 560 C 140 470, 280 600, 440 490 S 640 320, 720 390" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
-        </svg>
-        <div class="ns-auth__float-card ns-auth__float-card--a">
-          <div class="fc-label">Nómina procesada</div>
-          <div class="fc-value">Al día <span class="fc-badge">●</span></div>
-        </div>
-        <div class="ns-auth__float-card ns-auth__float-card--b">
-          <div class="fc-label">Colaboradores activos</div>
-          <div class="fc-bars"><span style="height:35%"></span><span style="height:55%"></span><span style="height:45%"></span><span style="height:75%"></span><span style="height:62%"></span><span style="height:90%"></span></div>
         </div>
       </div>
     </aside>
@@ -111,32 +109,39 @@
           <span class="ns-auth__name ns-auth__name--dark">NOMISENA</span>
         </div>
 
-        <div class="ns-auth__card">
+        <section class="ns-auth__card" aria-labelledby="ns-login-title">
+          <div class="ns-auth__card-accent" aria-hidden="true"></div>
+          <div class="ns-auth__card-head">
+            <span class="ns-auth__card-badge">Acceso seguro</span>
+            <span class="ns-auth__card-step">01 / Entrar</span>
+          </div>
           <header class="ns-auth__header">
-            <p class="ns-auth__eyebrow ns-auth__eyebrow--light">Acceso seguro</p>
-            <h2>Bienvenido nuevamente</h2>
-            <p class="ns-auth__sub">Accede a tu espacio de trabajo en NOMISENA.</p>
+            <h2 id="ns-login-title">Bienvenido de nuevo</h2>
+            <p class="ns-auth__sub">Ingresa tus credenciales para continuar en tu espacio de trabajo.</p>
           </header>
 
           {% if form.non_field_errors %}
           <div class="ns-alert ns-alert--error" role="alert" aria-live="polite">
-            <svg class="ns-alert__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M9 9l6 6M15 9l-6 6" stroke-opacity=".0"/></svg>
-            <div>
-              {% for error in form.non_field_errors %}
-                <p>{{ error }}</p>
-              {% endfor %}
+            <span class="ns-alert__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><circle cx="12" cy="15.5" r=".7" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div class="ns-alert__content">
+              {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
             </div>
           </div>
           {% endif %}
 
           {% if messages %}
-          <div class="ns-alert ns-alert--info" role="status" aria-live="polite">
-            <div>
-              {% for message in messages %}
-                <p>{{ message }}</p>
-              {% endfor %}
-            </div>
-          </div>
+            {% for message in messages %}
+              {% if 'error' in message.tags or 'warning' in message.tags %}
+              <div class="ns-alert ns-alert--error" role="alert" aria-live="polite">
+                <span class="ns-alert__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><circle cx="12" cy="15.5" r=".7" fill="currentColor" stroke="none"/></svg>
+                </span>
+                <div class="ns-alert__content"><p>{{ message }}</p></div>
+              </div>
+              {% endif %}
+            {% endfor %}
           {% endif %}
 
           <form method="post" action="{% url 'account_login' %}" class="ns-form" novalidate>
@@ -157,6 +162,8 @@
                   id="id_login"
                   class="ns-input"
                   autocomplete="email"
+                  autocapitalize="none"
+                  spellcheck="false"
                   placeholder="nombre@empresa.com"
                   value="{{ form.login.value|default:'' }}"
                   required
@@ -164,7 +171,7 @@
                 >
               </div>
               {% if form.login.errors %}
-                <p class="ns-error ns-error--center" id="err-login" style="margin-top:4px;">Cuenta no encontrada</p>
+                <p class="ns-error" id="err-login">{% for error in form.login.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</p>
               {% endif %}
             </div>
 
@@ -198,14 +205,16 @@
                 </button>
               </div>
               {% if form.password.errors %}
-                <p class="ns-error" id="err-password">{% for error in form.password.errors %}{{ error }}{% endfor %}</p>
+                <p class="ns-error" id="err-password">{% for error in form.password.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</p>
               {% endif %}
             </div>
 
             <div class="ns-meta-row">
               <label class="ns-check" for="id_remember">
                 <input type="checkbox" name="remember" id="id_remember" class="ns-check__input" {% if form.remember.value %}checked{% endif %}>
-                <span class="ns-check__box" aria-hidden="true"></span>
+                <span class="ns-check__box" aria-hidden="true">
+                  <svg viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 5l3 3 7-7"/></svg>
+                </span>
                 <span class="ns-check__label">Recordar sesión</span>
               </label>
             </div>
@@ -217,7 +226,7 @@
           </form>
 
           <div class="ns-divider" role="separator" aria-label="O continúa con">
-            <span>O continúa con</span>
+            <span>o continúa con</span>
           </div>
 
           {% get_providers as socialaccount_providers %}
@@ -226,7 +235,7 @@
             {% if redirect_field_value %}
               <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
             {% endif %}
-            <button type="submit" class="ns-btn ns-btn--google" title="Continuar con Google">
+            <button type="submit" class="ns-btn ns-btn--google">
               <span class="ns-google-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -243,7 +252,7 @@
             ¿Aún no tienes una cuenta?
             <a class="ns-link" href="{{ signup_url }}">Crear cuenta</a>
           </p>
-        </div>
+        </section>
 
         <footer class="ns-auth__footer">
           <span>© NOMISENA</span>
