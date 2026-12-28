@@ -1084,7 +1084,7 @@ const TIPOS_PERIODO=[['diario','Diario (1 día)'],['semanal','Semanal (7 días)'
 const TIPO_PERIODO={diario:'Diario',semanal:'Semanal',decadal:'Decadal',quincenal:'Quincenal',mensual:'Mensual'};
 function lado(){const p=S.params;$('side').innerHTML=`<button type="button" class="brand-name-link" data-brand-name aria-label="Editar nombre de la empresa" title="Editar nombre de la empresa" onclick="abrirBranding(true)">${esc(nombreMarca())}</button><br>SMLMV: <strong>${fmt(p.smlv)}</strong><br>Jornada: <strong>${p.horas_semana}h/sem</strong><br>Periodo: <strong>${TIPO_PERIODO[S.periodo.tipo]||''}</strong> ${fF(S.periodo.desde)} al ${fF(S.periodo.hasta)}<br>Exonerada: <strong>${p.exonerada}</strong>`;aplicarBranding()}
 const campo=(l,attrs,nota='')=>`<div><label><span class="fl">${l}</span><input class="inp inp-sm" ${attrs}/></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
-const sele=(l,attrs,ops,val,nota='')=>`<div><label><span class="fl">${l}</span><select class="inp inp-sm" ${attrs}>${ops.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(val)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
+const sele=(l,attrs,ops,val,nota='')=>{const vacio=val===''||val===null||val===undefined;return `<div><label><span class="fl">${l}</span><select class="inp inp-sm" ${attrs}>${vacio?`<option value="" disabled selected>Seleccione...</option>`:''}${ops.map(o=>`<option value="${esc(o[0])}"${!vacio&&String(o[0])===String(val)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>${nota?`<p class="fn">${nota}</p>`:''}</div>`};
 const ICONO={inicio:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',empresa:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',personal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',novedades:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',nomina:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>',desprendible:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>',prestaciones:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M8 11h8"/><path d="M8 15h6"/></svg>',liquidacion:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>',vacaciones:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',ejemplo:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',normas:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M6 21h12"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg>'};
 // ═══ Generador de PDF nativo (sin librerías externas) ═══
 const PDF=(()=>{
@@ -1554,7 +1554,7 @@ const PLANTILLAS={
 };
 const combo=(l,id,val,ops,nota='')=>`<div><label><span class="fl">${l}</span><input class="inp inp-sm" id="${id}" list="dl-${id}" value="${esc(val??'')}" autocomplete="off"/></label><datalist id="dl-${id}">${ops.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>${nota?`<p class="fn">${nota}</p>`:''}</div>`;
 function auxCanon(txt){const s=cl(txt);if(!s)return'auto';if(/^(no|ninguno|n\/a|na|0)$/.test(s)||/^no\s*aplica/.test(s))return'no';if(/conect/.test(s))return'conectividad';return'auto'}
-function auxTexto(e){if(e.auxilio&&String(e.auxilio).trim())return e.auxilio;return e.aux_modo==='no'?'No aplica':e.aux_modo==='conectividad'?'Conectividad, por teletrabajo':'Transporte según salario'}
+function auxTexto(e){if(e.auxilio&&String(e.auxilio).trim())return e.auxilio;if(e.aux_modo==='no')return'No aplica';if(e.aux_modo==='conectividad')return'Conectividad, por teletrabajo';if(e.aux_modo==='')return'';return'Transporte según salario'}
 function auxEtiqueta(e){return e.aux_modo==='no'?'Auxilio de transporte (no aplica)':e.aux_modo==='conectividad'?'Auxilio de conectividad':'Auxilio de transporte'}
 function aplicarPlantilla(n){
   const t=PLANTILLAS[n];if(!t)return;
@@ -1580,11 +1580,13 @@ function pPersonal(){
   ${hay?`<div class="tw"><table><thead><tr><th>Identificación</th><th>Nombre</th><th>Cargo</th><th>Área</th><th>Segmento</th><th class="d">Salario</th><th>Contrato</th><th>Riesgo</th><th>Estado</th><th>Ingreso</th><th></th></tr></thead><tbody>${S.empleados.map(e=>`<tr><td>${esc(e.id)}</td><td><b>${esc(e.nombre)}</b>${e.correo?`<br><span class="fn">${esc(e.correo)}</span>`:''}${e.retirado?` <span class="tag tr2">Retiro ${fF(e.retiro)}</span>`:''}</td><td>${esc(e.cargo)}</td><td>${esc(e.area||'—')}</td><td>${esc(e.segmento||'—')}</td><td class="d">${fmt(e.salario)}</td><td>${esc(e.contrato)}${e.integral?' integral':''}</td><td>${esc(e.riesgo)}</td><td><span class="tag ${color(e)}">${esc(e.estado||'Activo')}</span></td><td>${fF(e.ingreso)}</td><td class="no-print"><button class="btn btn-sm btn-blue" onclick="abrirEmp('${esc(e.id)}')">Editar</button> <button class="btn btn-sm btn-red" onclick="borrarEmp('${esc(e.id)}')">Eliminar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="sb"><p>Todavía no hay empleados. Agregue el primero para empezar a liquidar.</p></div>`}`;
 }
 function abrirEmp(id){
-  const e=S.empleados.find(x=>x.id===id)||{contrato:'Indefinido',riesgo:'Riesgo I',dia_descanso:0,aux_modo:'auto',apr_modalidad:'tradicional',apr_etapa:'lectiva',estado:'Activo',jornada:'Tiempo completo'};
+  const existente=S.empleados.find(x=>x.id===id);
+  const esNuevo=!existente;
+  const e=existente||{};
   const v=k=>esc(e[k]??'');
   const acc=e.acceso||{};
   const CONTRATOS=['Indefinido','Término fijo','Obra o labor','Aprendizaje','Ocasional o accidental','Prestación de servicios','Otro'];
-  const aux=auxTexto(e);
+  const aux=esNuevo?'':auxTexto(e);
   $('modal-caja').className='modal modal-w';
   $('modal-caja').innerHTML=`<div class="modal-head">
     <div>
@@ -1607,7 +1609,7 @@ function abrirEmp(id){
     <div class="sbt">Cargo y clasificación</div>
     <div class="g2">
       ${campo('Cargo',`id="e-cargo" value="${v('cargo')}"`)}
-      ${combo('Jornada laboral','e-jornada',e.jornada||'Tiempo completo',JORNADAS)}
+      ${combo('Jornada laboral','e-jornada',esNuevo?'':(e.jornada||''),JORNADAS)}
       ${combo('Área / Línea','e-area',e.area||'',AREAS,'Puede escribir un valor propio o "No aplica".')}
       ${combo('Segmento',`e-segmento`,e.segmento||'',SEGMENTOS,'Puede escribir un valor propio o "No aplica".')}
       <div style="grid-column:1/-1">${combo('Plantilla rápida de cargo','e-plantilla','',Object.keys(PLANTILLAS),'Opcional: completa cargo, área, segmento, perfil, CIIU y riesgo.')}</div>
@@ -1627,22 +1629,22 @@ function abrirEmp(id){
         <div id="e-ciiu-lista" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid var(--borde);border-radius:10px;max-height:240px;overflow-y:auto;box-shadow:var(--sh);margin-top:6px"></div>
         <span class="fn">Escriba código o nombre y seleccione una opción. (Decreto 768 de 2022)</span>
       </div>
-      ${sele('Riesgo ARL',`id="e-riesgo"`,['Riesgo I','Riesgo II','Riesgo III','Riesgo IV','Riesgo V'].map((k,i)=>[k,`${k} (${String(S.params['riesgo_'+(i+1)]).replace('.',',')}%)`]),e.riesgo)}
-      ${sele('Tipo de personal',`id="e-tipo"`,[['Administrativo','Administrativo'],['Operativo','Operativo']],e.tipo||'Administrativo')}
+      ${sele('Riesgo ARL',`id="e-riesgo"`,['Riesgo I','Riesgo II','Riesgo III','Riesgo IV','Riesgo V'].map((k,i)=>[k,`${k} (${String(S.params['riesgo_'+(i+1)]).replace('.',',')}%)`]),esNuevo?'':(e.riesgo||''))}
+      ${sele('Tipo de personal',`id="e-tipo"`,[['Administrativo','Administrativo'],['Operativo','Operativo']],esNuevo?'':(e.tipo||''))}
     </div>
   </div>
 
   <div class="sb">
     <div class="sbt">Contrato y pago</div>
     <div class="g2">
-      ${combo('Tipo de contrato','e-contrato',e.contrato||'Indefinido',CONTRATOS,'Puede escribir otro tipo de contrato.')}
-      ${sele('Estado del empleado',`id="e-estado" onchange="verEstado()"`,ESTADOS.map(x=>[x,x]),e.estado||'Activo')}
+      ${combo('Tipo de contrato','e-contrato',esNuevo?'':(e.contrato||''),CONTRATOS,'Puede escribir otro tipo de contrato.')}
+      ${sele('Estado del empleado',`id="e-estado" onchange="verEstado()"`,ESTADOS.map(x=>[x,x]),esNuevo?'':(e.estado||'Activo'))}
       ${campo('Fecha de ingreso *',`id="e-ingreso" type="date" value="${v('ingreso')}"`)}
       <div id="e-fin">${campo('Fecha de finalización de contrato',`id="e-fecha_fin" type="date" value="${v('fecha_fin')}"`,'Necesaria para contratos a término fijo.')}</div>
       <div id="e-retiro_w" style="display:${e.estado==='Retirado'?'':'none'}">${campo('Fecha de retiro',`id="e-retiro" type="date" value="${v('retiro')}"`)}</div>
       ${campo('Salario mensual / apoyo *',`id="e-salario" type="number" value="${v('salario')}"`,'Ingrese el valor sin símbolo $ ni puntos.')}
       ${combo('Auxilio','e-auxilio',aux,['Transporte según salario','No aplica','Conectividad, por teletrabajo'],'Si escribe "No aplica" no se paga auxilio de transporte ni conectividad.')}
-      ${sele('Día de descanso obligatorio',`id="e-dia_descanso"`,DIAS.map((d,i)=>[i,d]),e.dia_descanso??0,'Por defecto domingo, salvo pacto escrito.')}
+      ${sele('Día de descanso obligatorio',`id="e-dia_descanso"`,DIAS.map((d,i)=>[i,d]),esNuevo?'':(e.dia_descanso??0),'Por defecto domingo, salvo pacto escrito.')}
       ${combo('Banco','e-banco',e.banco||'',BANCOS,'Puede escribir otro banco.')}
       ${campo('Número de cuenta',`id="e-cuenta" value="${v('cuenta')}"`)}
       <label class="chk" style="align-self:end"><input type="checkbox" id="e-integral" ${e.integral?'checked':''}/>Salario integral</label>
@@ -1652,8 +1654,8 @@ function abrirEmp(id){
   <div id="e-apr" class="sb">
     <div class="sbt">Aprendizaje</div>
     <div class="g2">
-      ${sele('Modalidad',`id="e-apr_modalidad"`,[['tradicional','Formación tradicional'],['dual','Formación dual'],['universitario','Estudiante universitario']],e.apr_modalidad)}
-      ${sele('Etapa',`id="e-apr_etapa"`,[['lectiva','Lectiva (en dual, primer año)'],['practica','Práctica (en dual, segundo año)']],e.apr_etapa)}
+      ${sele('Modalidad',`id="e-apr_modalidad"`,[['tradicional','Formación tradicional'],['dual','Formación dual'],['universitario','Estudiante universitario']],esNuevo?'':(e.apr_modalidad||'tradicional'))}
+      ${sele('Etapa',`id="e-apr_etapa"`,[['lectiva','Lectiva (en dual, primer año)'],['practica','Práctica (en dual, segundo año)']],esNuevo?'':(e.apr_etapa||'lectiva'))}
       ${campo('Inicio de la etapa práctica',`id="e-apr_inicio_prac" type="date" value="${v('apr_inicio_prac')}"`)}
     </div>
   </div>
@@ -1704,8 +1706,9 @@ function verContrato(){const c=$('e-contrato'),apr=$('e-apr');if(!c)return;const
 function cerrarModal(){$('modal').style.display='none';$('modal-caja').className='modal modal-w'}
 function guardarEmp(orig){
   const g=k=>{const el=$('e-'+k);return el?el.value:''},nu=k=>+g(k)||0,chk=k=>{const el=$('e-'+k);return !!(el&&el.checked)},err=$('e-err');
-  const contrato=(g('contrato')||'').trim(),estado=g('estado')||'Activo';
-  const e={...(S.empleados.find(x=>x.id===orig)||{}),id:g('id').trim(),nombre:g('nombre').trim(),correo:g('correo').trim(),cargo:g('cargo').trim(),area:g('area').trim(),segmento:g('segmento').trim(),perfil:g('perfil').trim(),tipo:g('tipo'),salario:nu('salario'),contrato,contrato_manual:'',ciiu:g('ciiu'),ingreso:g('ingreso'),fecha_fin:g('fecha_fin'),jornada:g('jornada').trim(),estado,riesgo:g('riesgo'),dia_descanso:+g('dia_descanso')||0,auxilio:g('auxilio').trim(),aux_modo:auxCanon(g('auxilio')),banco:g('banco').trim(),cuenta:g('cuenta').trim(),integral:chk('integral'),apr_modalidad:g('apr_modalidad'),apr_etapa:g('apr_etapa'),apr_inicio_prac:g('apr_inicio_prac'),ded_vivienda:nu('ded_vivienda'),ded_prepagada:nu('ded_prepagada'),ded_afc:nu('ded_afc'),vac_previos:nu('vac_previos'),ded_dep:chk('ded_dep'),acceso:{habilitado:chk('portal_hab'),usuario:g('portal_usuario').trim(),password:g('portal_password')}};
+  const contrato=(g('contrato')||'').trim(),estado=(g('estado')||'').trim();
+  const auxTxt=g('auxilio').trim(),diaDesc=g('dia_descanso');
+  const e={...(S.empleados.find(x=>x.id===orig)||{}),id:g('id').trim(),nombre:g('nombre').trim(),correo:g('correo').trim(),cargo:g('cargo').trim(),area:g('area').trim(),segmento:g('segmento').trim(),perfil:g('perfil').trim(),tipo:g('tipo'),salario:nu('salario'),contrato,contrato_manual:'',ciiu:g('ciiu'),ingreso:g('ingreso'),fecha_fin:g('fecha_fin'),jornada:g('jornada').trim(),estado,riesgo:g('riesgo'),dia_descanso:diaDesc===''?'':(+diaDesc||0),auxilio:auxTxt,aux_modo:auxTxt?auxCanon(auxTxt):'',banco:g('banco').trim(),cuenta:g('cuenta').trim(),integral:chk('integral'),apr_modalidad:g('apr_modalidad'),apr_etapa:g('apr_etapa'),apr_inicio_prac:g('apr_inicio_prac'),ded_vivienda:nu('ded_vivienda'),ded_prepagada:nu('ded_prepagada'),ded_afc:nu('ded_afc'),vac_previos:nu('vac_previos'),ded_dep:chk('ded_dep'),acceso:{habilitado:chk('portal_hab'),usuario:g('portal_usuario').trim(),password:g('portal_password')}};
   const retiro=g('retiro');if(estado==='Retirado'){e.retirado=true;e.retiro=retiro||e.retiro||hoy()}else{e.retirado=false;if(retiro)e.retiro=retiro}
   if(!e.id||!e.nombre||!e.salario||!e.ingreso){err.textContent='Faltan identificación, nombre, salario o ingreso.';return}
   if(e.id!==orig&&S.empleados.some(x=>x.id===e.id)){err.textContent='Esa identificación ya existe.';return}
