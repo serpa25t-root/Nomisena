@@ -1,20 +1,23 @@
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+import json
+import re
 import tempfile
 from unittest.mock import Mock, patch
 
 from allauth.account.forms import LoginForm, SignupForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 import forms as project_forms
 from core.forms import NomisenaSignupForm
-from core.middleware import PerfilMiddleware
+from core.middleware import PerfilMiddleware, SecurityHeadersMiddleware
 from core.models import (
     DetalleNominas,
     Empleado as CoreEmpleado,
@@ -569,6 +572,99 @@ class PerfilSignalTests(TestCase):
         self.assertTrue(Perfil.objects.filter(usuario=user).exists())
 
 
+class EmpresaApiSecurityTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='apiuser@example.com',
+            email='apiuser@example.com',
+            password='ClaveSegura123',
+        )
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.user)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media_override = override_settings(
+            MEDIA_ROOT=self.tmp.name, MEDIA_URL='/media/'
+        )
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.html = response.content.decode('utf-8')
+        match = re.search(r'window\.NOMISENA_CSRF="([^"]+)"', self.html)
+        self.assertIsNotNone(match)
+        self.token = match.group(1)
+
+    def test_home_expone_token_csrf_para_js(self):
+        self.assertIn('window.NOMISENA_CSRF="', self.html)
+        self.assertIn('Content-Security-Policy', self.client.get(reverse('home')))
+
+    def test_api_apariencia_requiere_csrf(self):
+        payload = json.dumps({'nombre': 'Sin token', 'color_fondo': '#112233'})
+        response = self.client.post(
+            reverse('api_empresa_apariencia'),
+            data=payload,
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_api_apariencia_guarda_con_token_csrf(self):
+        payload = json.dumps({'nombre': 'Mi Empresa', 'color_fondo': '#112233'})
+        response = self.client.post(
+            reverse('api_empresa_apariencia'),
+            data=payload,
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.token,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['ok'])
+        empresa = Empresa.objects.filter(owner=self.user).order_by('id').first()
+        self.assertEqual(empresa.nombre, 'Mi Empresa')
+        self.assertEqual(empresa.color_fondo, '#112233')
+
+    def test_api_logo_rechaza_html_disfrazado_de_imagen(self):
+        archivo = SimpleUploadedFile(
+            'logo.html', b'<script>alert(1)</script>', content_type='image/png'
+        )
+        response = self.client.post(
+            reverse('api_empresa_logo'),
+            {'logo': archivo},
+            HTTP_X_CSRFTOKEN=self.token,
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(response.json()['ok'])
+
+    def test_api_logo_rechaza_extension_y_tipo_incoherentes(self):
+        archivo = SimpleUploadedFile(
+            'logo.svg', b'<svg></svg>', content_type='image/png'
+        )
+        response = self.client.post(
+            reverse('api_empresa_logo'),
+            {'logo': archivo},
+            HTTP_X_CSRFTOKEN=self.token,
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_api_logo_acepta_png_valido(self):
+        png = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
+        archivo = SimpleUploadedFile('logo.png', png, content_type='image/png')
+        response = self.client.post(
+            reverse('api_empresa_logo'),
+            {'logo': archivo},
+            HTTP_X_CSRFTOKEN=self.token,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['ok'])
+        empresa = Empresa.objects.filter(owner=self.user).order_by('id').first()
+        self.assertTrue(empresa.logo)
+        self.assertTrue(Path(empresa.logo.path).exists())
+
+
 class CoreUrlsTests(SimpleTestCase):
     def test_reverse_home(self):
         self.assertEqual(reverse('home'), '/')
@@ -581,3 +677,93 @@ class CoreUrlsTests(SimpleTestCase):
 
     def test_reverse_logout(self):
         self.assertEqual(reverse('account_logout'), '/accounts/logout/')
+
+
+class SecurityHeadersTests(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_middleware_agrega_cabeceras_de_seguridad(self):
+        middleware = SecurityHeadersMiddleware(lambda request: HttpResponse('ok'))
+        response = middleware(self.factory.get('/'))
+
+        self.assertEqual(response['Server'], 'Nomisena')
+        self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(response['X-Frame-Options'], 'DENY')
+        self.assertIn("default-src 'self'", response['Content-Security-Policy'])
+        self.assertIn("frame-ancestors 'none'", response['Content-Security-Policy'])
+        self.assertIn("object-src 'none'", response['Content-Security-Policy'])
+        self.assertIn('Permissions-Policy', response)
+
+    def test_login_no_refleja_next_en_el_html(self):
+        response = self.client.get(
+            reverse('account_login'), {'next': '/robots.txt/'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        contenido = response.content.decode('utf-8')
+        self.assertNotIn('robots.txt', contenido)
+        self.assertNotIn('name="next"', contenido)
+        self.assertEqual(response['Server'], 'Nomisena')
+        self.assertIn('Content-Security-Policy', response)
+
+    def test_cookie_csrf_es_httponly(self):
+        response = self.client.get(reverse('account_login'))
+
+        self.assertTrue(response.cookies['csrftoken']['httponly'])
+
+    def test_archivos_media_se_sirven_con_csp_sandbox(self):
+        middleware = SecurityHeadersMiddleware(lambda request: HttpResponse('ok'))
+        response = middleware(self.factory.get('/media/logos/logo.svg'))
+
+        self.assertIn("default-src 'none'", response['Content-Security-Policy'])
+        self.assertIn('sandbox', response['Content-Security-Policy'])
+        self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+
+
+class SafeNextFlowTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='flujo@example.com',
+            email='flujo@example.com',
+            password='ClaveSegura123',
+        )
+
+    def test_login_redirige_al_next_seguro_guardado_en_sesion(self):
+        response = self.client.get(
+            reverse('account_login'), {'next': '/sitemap.xml/'}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.session.get('nomisena_next_url'), '/sitemap.xml/')
+
+        response = self.client.post(
+            reverse('account_login'),
+            {'login': 'flujo@example.com', 'password': 'ClaveSegura123'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/sitemap.xml/')
+        self.assertNotIn('nomisena_next_url', self.client.session)
+
+    def test_login_ignora_next_externo(self):
+        response = self.client.get(
+            reverse('account_login'), {'next': 'https://evil.example.com/'}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('nomisena_next_url', self.client.session)
+
+        response = self.client.post(
+            reverse('account_login'),
+            {'login': 'flujo@example.com', 'password': 'ClaveSegura123'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/')
+
+    def test_signup_no_refleja_next(self):
+        response = self.client.get(
+            reverse('account_signup'), {'next': '/robots.txt/'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('robots.txt', response.content.decode('utf-8'))

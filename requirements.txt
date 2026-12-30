@@ -3,3 +3,4 @@ django-allauth[socialaccount]>=65.0,<66.0
 PyJWT>=2.8,<3.0
 cryptography>=42,<52
 requests>=2.31,<3.0
+whitenoise>=6.6,<7.0

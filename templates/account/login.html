@@ -5,9 +5,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Iniciar sesión | NOMISENA</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"/>
   <link rel="alternate icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}"/>
@@ -146,9 +144,6 @@
 
           <form method="post" action="{% url 'account_login' %}" class="ns-form" novalidate>
             {% csrf_token %}
-            {% if redirect_field_value %}
-              <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
-            {% endif %}
 
             <div class="ns-field {% if form.login.errors %}is-error{% endif %}">
               <label class="ns-label" for="id_login">Correo electrónico</label>
@@ -230,11 +225,8 @@
           </div>
 
           {% get_providers as socialaccount_providers %}
-          <form method="post" action="{% provider_login_url 'google' process='login' %}" class="ns-google-form">
+          <form method="post" action="{% provider_login_url 'google' process='login' next='' %}" class="ns-google-form">
             {% csrf_token %}
-            {% if redirect_field_value %}
-              <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
-            {% endif %}
             <button type="submit" class="ns-btn ns-btn--google">
               <span class="ns-google-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

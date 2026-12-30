@@ -5,9 +5,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Crear cuenta | NOMISENA</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"/>
   <link rel="alternate icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}"/>
@@ -62,9 +60,6 @@
 
           <form method="post" action="{% url 'account_signup' %}" class="ns-form" novalidate>
             {% csrf_token %}
-            {% if redirect_field_value %}
-              <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
-            {% endif %}
 
             <div class="ns-form-row">
               <div class="ns-field {% if form.first_name.errors %}is-error{% endif %}">

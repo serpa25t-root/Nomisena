@@ -19,8 +19,12 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from core.auth_views import SafeLoginView, SafeSignupView
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('accounts/login/', SafeLoginView.as_view(), name='account_login'),
+    path('accounts/signup/', SafeSignupView.as_view(), name='account_signup'),
     path('accounts/', include('allauth.urls')),
     path('empleados/', include('empleados.urls')),
     path('novedades/', include('novedades.urls')),

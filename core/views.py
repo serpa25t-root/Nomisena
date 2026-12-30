@@ -105,8 +105,13 @@ def _empresa_del_usuario(user):
     return Empresa.objects.create(owner=user, nombre='')
 
 
-ALLOWED_LOGO_EXT = {'.png', '.jpg', '.jpeg', '.svg', '.webp'}
-ALLOWED_LOGO_CT = {'image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'}
+ALLOWED_LOGO_EXT = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
+}
 MAX_LOGO_BYTES = 2 * 1024 * 1024
 
 
@@ -163,8 +168,9 @@ def api_empresa_logo(request):
         return JsonResponse({'ok': False, 'mensaje': 'No se recibió ningún archivo.'}, status=400)
     nombre = (getattr(archivo, 'name', '') or '').lower()
     ext = os.path.splitext(nombre)[1]
-    content_type = (getattr(archivo, 'content_type', '') or '').lower()
-    if ext not in ALLOWED_LOGO_EXT and content_type not in ALLOWED_LOGO_CT:
+    content_type = (getattr(archivo, 'content_type', '') or '').split(';', 1)[0].strip().lower()
+    expected_ct = ALLOWED_LOGO_EXT.get(ext)
+    if not expected_ct or content_type != expected_ct:
         return JsonResponse({'ok': False, 'mensaje': 'Formato no admitido. Usa PNG, JPG, SVG o WebP.'}, status=400)
     if archivo.size > MAX_LOGO_BYTES:
         return JsonResponse({'ok': False, 'mensaje': 'La imagen debe pesar menos de 2 MB.'}, status=400)
