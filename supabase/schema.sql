@@ -74,14 +74,15 @@ create policy "estado_eliminacion_propia"
 -- ------------------------------------------------------------
 -- 3. Bucket de almacenamiento para los logos
 --    Público para lectura (<img> del encabezado, resumen y reportes),
---    formatos PNG/JPG/SVG/WebP y máximo 2 MB (2097152 bytes).
+--    formatos PNG/JPG/WebP y máximo 2 MB (2097152 bytes).
+--    SVG no se admite porque puede contener scripts.
 -- ------------------------------------------------------------
 insert into storage.buckets (id, name, public, allowed_mime_types, file_size_limit)
 values (
   'logos-empresa',
   'logos-empresa',
   true,
-  array['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'],
+  array['image/png', 'image/jpeg', 'image/webp'],
   2097152
 )
 on conflict (id) do update

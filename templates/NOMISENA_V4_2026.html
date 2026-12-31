@@ -910,8 +910,9 @@ const vacio=()=>({params:JSON.parse(JSON.stringify(NM.PARAMS)),empleados:[],nove
 function hoy(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 let S=vacio(),ACT='inicio';
 const fmt=v=>{const r=Math.round(+v||0);return(r<0?'-':'')+'$ '+Math.abs(r).toLocaleString('es-CO')};
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fF=f=>{if(!f)return'';const[y,m,d]=f.split('-');return`${d}/${m}/${y}`};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsq=s=>esc(JSON.stringify(String(s??'')));
+const fF=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f||''));return m?`${m[3]}/${m[2]}/${m[1]}`:''};
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const TIPOS={injustificada:'Falta sin justa causa',permiso_nr:'Permiso o licencia no remunerada',suspension:'Suspensión disciplinaria'};
 function limpiarEstadoLocalNomisena(){
@@ -937,7 +938,7 @@ function asegurarAislamientoUsuario(){
     if(owner) localStorage.setItem(LS_OWNER_KEY, owner);
   }catch(e){}
 }
-function estadoActual(){return {params:S.params,empleados:S.empleados,novedades:S.novedades,vacaciones:S.vacaciones,periodo:S.periodo,pendientes:S.pendientes,historial:S.historial,empSel:S.empSel,branding:S.branding,normas:S.normas}}
+function estadoActual(){const st={params:S.params,empleados:S.empleados,novedades:S.novedades,vacaciones:S.vacaciones,periodo:S.periodo,pendientes:S.pendientes,historial:S.historial,empSel:S.empSel,branding:S.branding,normas:S.normas};try{const c=JSON.parse(JSON.stringify(st));(c.empleados||[]).forEach(e=>{if(e&&e.acceso)delete e.acceso.password});return c}catch(e){return st}}
 let _sbTimer=null,_sbEstado='sincronizado';
 function csrfToken(){if(window.NOMISENA_CSRF) return String(window.NOMISENA_CSRF); const m=document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):''}
 async function apiAparienciaGuardar(){
@@ -987,6 +988,7 @@ function cargar(){
     if(d && typeof d==='object') S={...vacio(),...d,params:{...JSON.parse(JSON.stringify(NM.PARAMS)),...(d.params||{})}};
     else S=vacio();
     migrar(S.novedades,S.periodo);
+    (S.empleados||[]).forEach(e=>{if(e&&e.acceso)delete e.acceso.password});
   }catch(e){ S=vacio(); }
 }
 async function iniciarSupabase(){
@@ -1017,6 +1019,7 @@ async function iniciarSupabase(){
             const keepFondo=(S.branding&&S.branding.fondo)||'';
             S={...vacio(),...r.estado,params:{...JSON.parse(JSON.stringify(NM.PARAMS)),...(r.estado.params||{})}};
             migrar(S.novedades,S.periodo);
+            (S.empleados||[]).forEach(e=>{if(e&&e.acceso)delete e.acceso.password});
             if(keepNombre) S.params.empresa=keepNombre;
             if(keepLogo) { S.branding=S.branding||{}; S.branding.logo=keepLogo; }
             if(keepFondo){ S.branding=S.branding||{}; S.branding.fondo=keepFondo; }
@@ -1064,18 +1067,19 @@ async function cerrarSesionNomisena(ev){
   if(form){ form.submit(); return; }
   window.location.href='/accounts/login/';
 }
-function logoSrc(){return (S.branding&&S.branding.logo)||LOGO}
+function logoUrlSegura(u){const s=String(u||'');if(!s)return LOGO;if(/^(data:image\/(png|jpeg|webp);|https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/|\/media\/|\/api\/)/.test(s))return s;return LOGO}
+function logoSrc(){return logoUrlSegura(S.branding&&S.branding.logo)}
 function nombreEmpresa(){return String((S.params&&S.params.empresa)||'').trim()}
 function nombreMarca(){return nombreEmpresa()||'NOMISENA'}
 const PRESETS_FONDO=['#f4f7f4','#f7f4ee','#eef3f8','#f3eef8','#eaf5ee'];
-const LOGO_TIPOS=['image/png','image/jpeg','image/svg+xml','image/webp'];
-function aplicarBranding(){try{const b=S.branding||{},logo=b.logo||LOGO,nombre=nombreMarca();if(b.fondo)document.documentElement.style.setProperty('--fondo',b.fondo);else document.documentElement.style.removeProperty('--fondo');document.querySelectorAll('[data-logo],[data-logo-prev]').forEach(i=>{i.src=logo;i.alt='Logo de '+nombre});document.querySelectorAll('[data-brand-name]').forEach(el=>{el.textContent=nombre;el.title=nombre+' · Clic para editar el nombre de la empresa'});const cv=$('brand-color-valor');if(cv)cv.textContent=b.fondo||PRESETS_FONDO[0];document.querySelectorAll('#brand-swatches [data-c]').forEach(x=>x.setAttribute('aria-checked',String((b.fondo||PRESETS_FONDO[0])===x.dataset.c)))}catch(e){}}
+const LOGO_TIPOS=['image/png','image/jpeg','image/webp'];
+function aplicarBranding(){try{const b=S.branding||{},logo=b.logo||LOGO,nombre=nombreMarca();if(b.fondo)document.documentElement.style.setProperty('--fondo',b.fondo);else document.documentElement.style.removeProperty('--fondo');document.querySelectorAll('[data-logo],[data-logo-prev]').forEach(i=>{i.src=logoUrlSegura(logo);i.alt='Logo de '+nombre});document.querySelectorAll('[data-brand-name]').forEach(el=>{el.textContent=nombre;el.title=nombre+' · Clic para editar el nombre de la empresa'});const cv=$('brand-color-valor');if(cv)cv.textContent=b.fondo||PRESETS_FONDO[0];document.querySelectorAll('#brand-swatches [data-c]').forEach(x=>x.setAttribute('aria-checked',String((b.fondo||PRESETS_FONDO[0])===x.dataset.c)))}catch(e){}}
 function brandEstado(id,estado,texto){const el=id&&$(id);if(!el)return;el.dataset.estado=estado||'vacio';el.textContent=texto||'';if(estado==='error')el.setAttribute('role','alert');else el.setAttribute('role','status')}
 function brandEstadoId(inp){return inp&&inp.dataset.estado?inp.dataset.estado:(inp&&inp.id==='emp-logo-file'?'emp-logo-estado':'brand-logo-estado')}
 async function cambiarLogo(inp,archivo){
   const f=archivo||(inp.files&&inp.files[0]),estado=brandEstadoId(inp);if(!f)return;
-  const okTipo=LOGO_TIPOS.includes(f.type)||(!f.type&&/\.(png|jpe?g|svg|webp)$/i.test(f.name));
-  if(!okTipo){brandEstado(estado,'error','Formato no admitido. Usa PNG, JPG, SVG o WebP.');inp.value='';return}
+  const okTipo=LOGO_TIPOS.includes(f.type)||(!f.type&&/\.(png|jpe?g|webp)$/i.test(f.name));
+  if(!okTipo){brandEstado(estado,'error','Formato no admitido. Usa PNG, JPG o WebP.');inp.value='';return}
   if(f.size>2*1024*1024){brandEstado(estado,'error','La imagen debe pesar menos de 2 MB.');inp.value='';return}
   brandEstado(estado,'cargando','Subiendo imagen…');
   if(USUARIO_ACTUAL){
@@ -1104,9 +1108,9 @@ function cambiarFondo(v){S.branding=S.branding||{};S.branding.fondo=v;guardar();
 function restablecerBranding(){S.branding={logo:null,fondo:null};guardar();aplicarBranding();abrirBranding();}
 function bloqueLogo(idPrev,idInput,idEstado){return `<label class="brand-dropzone" for="${idInput}" data-dropzone>
     <img id="${idPrev}" data-logo-prev src="${esc(logoSrc())}" alt="Logo de ${esc(nombreMarca())}"/>
-    <span class="brand-dropzone-text">Insertar un nuevo archivo<small>Arrastra una imagen o haz clic para elegir · PNG, JPG, SVG o WebP · máx. 2 MB</small></span>
+    <span class="brand-dropzone-text">Insertar un nuevo archivo<small>Arrastra una imagen o haz clic para elegir · PNG, JPG o WebP · máx. 2 MB</small></span>
     <span class="brand-file-btn" aria-hidden="true">Elegir archivo</span>
-    <input id="${idInput}" class="brand-file-input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-estado="${idEstado}" aria-describedby="${idEstado}" onchange="cambiarLogo(this)"/>
+    <input id="${idInput}" class="brand-file-input" type="file" accept="image/png,image/jpeg,image/webp" data-estado="${idEstado}" aria-describedby="${idEstado}" onchange="cambiarLogo(this)"/>
   </label>
   <p id="${idEstado}" class="brand-status" role="status" aria-live="polite" data-estado="vacio">${(S.branding&&S.branding.logo)?'Logo personalizado guardado en tu cuenta.':'Sin logo personalizado: se muestra el predeterminado.'}</p>`}
 function abrirBranding(focoNombre){const b=S.branding||{},p=S.params||{},fondo=b.fondo||PRESETS_FONDO[0];$('modal').style.display='flex';$('modal-caja').className='modal brand-modal';$('modal-caja').innerHTML=`<div class="brand-head">
@@ -1680,7 +1684,7 @@ function pPersonal(){
   const hay=S.empleados.length;
   const color=e=>/Retirado/.test(e.estado||'')?'tr2':/Activo/.test(e.estado||'')||!e.estado?'to':'ta';
   $('f-personal').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><h1 class="pt">Empleados</h1></div><div class="fila no-print">${hay?`<button class="btn btn-blue" onclick="xlsxEmpleados()">Descargar Excel</button><button class="btn btn-blue" onclick="pdfEmpleados()">Descargar PDF</button>`:''}<button class="btn" onclick="abrirEmp()">+ Nuevo empleado</button></div></div><p class="ps" style="margin-left:0">${activos().length} activos${S.empleados.length>activos().length?`, ${S.empleados.length-activos().length} inactivos o retirados`:''}.</p>
-  ${hay?`<div class="tw"><table><thead><tr><th>Identificación</th><th>Nombre</th><th>Cargo</th><th>Área</th><th>Segmento</th><th class="d">Salario</th><th>Contrato</th><th>Riesgo</th><th>Estado</th><th>Ingreso</th><th></th></tr></thead><tbody>${S.empleados.map(e=>`<tr><td>${esc(e.id)}</td><td><b>${esc(e.nombre)}</b>${e.correo?`<br><span class="fn">${esc(e.correo)}</span>`:''}${e.retirado?` <span class="tag tr2">Retiro ${fF(e.retiro)}</span>`:''}</td><td>${esc(e.cargo)}</td><td>${esc(e.area||'—')}</td><td>${esc(e.segmento||'—')}</td><td class="d">${fmt(e.salario)}</td><td>${esc(e.contrato)}${e.integral?' integral':''}</td><td>${esc(e.riesgo)}</td><td><span class="tag ${color(e)}">${esc(e.estado||'Activo')}</span></td><td>${fF(e.ingreso)}</td><td class="no-print"><button class="btn btn-sm btn-blue" onclick="abrirEmp('${esc(e.id)}')">Editar</button> <button class="btn btn-sm btn-red" onclick="borrarEmp('${esc(e.id)}')">Eliminar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="sb"><p>Todavía no hay empleados. Agregue el primero para empezar a liquidar.</p></div>`}`;
+  ${hay?`<div class="tw"><table><thead><tr><th>Identificación</th><th>Nombre</th><th>Cargo</th><th>Área</th><th>Segmento</th><th class="d">Salario</th><th>Contrato</th><th>Riesgo</th><th>Estado</th><th>Ingreso</th><th></th></tr></thead><tbody>${S.empleados.map(e=>`<tr><td>${esc(e.id)}</td><td><b>${esc(e.nombre)}</b>${e.correo?`<br><span class="fn">${esc(e.correo)}</span>`:''}${e.retirado?` <span class="tag tr2">Retiro ${fF(e.retiro)}</span>`:''}</td><td>${esc(e.cargo)}</td><td>${esc(e.area||'—')}</td><td>${esc(e.segmento||'—')}</td><td class="d">${fmt(e.salario)}</td><td>${esc(e.contrato)}${e.integral?' integral':''}</td><td>${esc(e.riesgo)}</td><td><span class="tag ${color(e)}">${esc(e.estado||'Activo')}</span></td><td>${fF(e.ingreso)}</td><td class="no-print"><button class="btn btn-sm btn-blue" onclick="abrirEmp(${jsq(e.id)})">Editar</button> <button class="btn btn-sm btn-red" onclick="borrarEmp(${jsq(e.id)})">Eliminar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="sb"><p>Todavía no hay empleados. Agregue el primero para empezar a liquidar.</p></div>`}`;
 }
 function abrirEmp(id){
   const existente=S.empleados.find(x=>x.id===id);
@@ -1782,17 +1786,17 @@ function abrirEmp(id){
       <div>
         <label><span class="fl">Contraseña</span>
           <div style="display:flex;gap:8px;align-items:stretch">
-            <input class="inp" id="e-portal_password" type="password" value="${esc(acc.password||'')}" style="flex:1"/>
+            <input class="inp" id="e-portal_password" type="password" value="" autocomplete="new-password" style="flex:1"/>
             <button type="button" class="btn btn-sm btn-blue" onclick="verPass()" style="min-width:44px">Ver</button>
           </div>
         </label>
       </div>
-      <p class="fn" style="grid-column:1/-1;margin-top:0">Credenciales de demostración guardadas en este navegador.</p>
+      <p class="fn" style="grid-column:1/-1;margin-top:0">Por seguridad, la contraseña no se guarda ni se sincroniza.</p>
     </div>
   </div>
 
   <div class="modal-actions">
-    <button class="btn" onclick="guardarEmp('${esc(id||'')}')">Guardar empleado</button>
+    <button class="btn" onclick="guardarEmp(${jsq(id||'')})">Guardar empleado</button>
     <button class="btn btn-gray" onclick="cerrarModal()">Cancelar</button>
     <span id="e-err" style="color:var(--rojo);font-weight:700;font-size:13px"></span>
   </div>`;
@@ -1811,9 +1815,11 @@ function guardarEmp(orig){
   const g=k=>{const el=$('e-'+k);return el?el.value:''},nu=k=>+g(k)||0,chk=k=>{const el=$('e-'+k);return !!(el&&el.checked)},err=$('e-err');
   const contrato=(g('contrato')||'').trim(),estado=(g('estado')||'').trim();
   const auxTxt=g('auxilio').trim(),diaDesc=g('dia_descanso');
-  const e={...(S.empleados.find(x=>x.id===orig)||{}),id:g('id').trim(),nombre:g('nombre').trim(),correo:g('correo').trim(),cargo:g('cargo').trim(),area:g('area').trim(),segmento:g('segmento').trim(),perfil:g('perfil').trim(),tipo:g('tipo'),salario:nu('salario'),contrato,contrato_manual:'',ciiu:g('ciiu'),ingreso:g('ingreso'),fecha_fin:g('fecha_fin'),jornada:g('jornada').trim(),estado,riesgo:g('riesgo'),dia_descanso:diaDesc===''?'':(+diaDesc||0),auxilio:auxTxt,aux_modo:auxTxt?auxCanon(auxTxt):'',banco:g('banco').trim(),cuenta:g('cuenta').trim(),integral:chk('integral'),apr_modalidad:g('apr_modalidad'),apr_etapa:g('apr_etapa'),apr_inicio_prac:g('apr_inicio_prac'),ded_vivienda:nu('ded_vivienda'),ded_prepagada:nu('ded_prepagada'),ded_afc:nu('ded_afc'),vac_previos:nu('vac_previos'),ded_dep:chk('ded_dep'),acceso:{habilitado:chk('portal_hab'),usuario:g('portal_usuario').trim(),password:g('portal_password')}};
+  const e={...(S.empleados.find(x=>x.id===orig)||{}),id:g('id').trim(),nombre:g('nombre').trim(),correo:g('correo').trim(),cargo:g('cargo').trim(),area:g('area').trim(),segmento:g('segmento').trim(),perfil:g('perfil').trim(),tipo:g('tipo'),salario:nu('salario'),contrato,contrato_manual:'',ciiu:g('ciiu'),ingreso:g('ingreso'),fecha_fin:g('fecha_fin'),jornada:g('jornada').trim(),estado,riesgo:g('riesgo'),dia_descanso:diaDesc===''?'':(+diaDesc||0),auxilio:auxTxt,aux_modo:auxTxt?auxCanon(auxTxt):'',banco:g('banco').trim(),cuenta:g('cuenta').trim(),integral:chk('integral'),apr_modalidad:g('apr_modalidad'),apr_etapa:g('apr_etapa'),apr_inicio_prac:g('apr_inicio_prac'),ded_vivienda:nu('ded_vivienda'),ded_prepagada:nu('ded_prepagada'),ded_afc:nu('ded_afc'),vac_previos:nu('vac_previos'),ded_dep:chk('ded_dep'),acceso:{habilitado:chk('portal_hab'),usuario:g('portal_usuario').trim(),password:''}};
   const retiro=g('retiro');if(estado==='Retirado'){e.retirado=true;e.retiro=retiro||e.retiro||hoy()}else{e.retirado=false;if(retiro)e.retiro=retiro}
   if(!e.id||!e.nombre||!e.salario||!e.ingreso){err.textContent='Faltan identificación, nombre, salario o ingreso.';return}
+  if(['id','nombre','correo','cargo','area','segmento','perfil','banco','cuenta','portal_usuario'].some(k=>/[<>]/.test(g(k)))){err.textContent='Los campos de texto no pueden contener < ni >.';return}
+  if(!/^[A-Za-z0-9]{7,20}$/.test(e.id)){err.textContent='La identificación debe tener entre 7 y 20 letras o números, sin espacios ni símbolos.';return}
   if(e.id!==orig&&S.empleados.some(x=>x.id===e.id)){err.textContent='Esa identificación ya existe.';return}
   if(/t[eé]rmino fijo/i.test(e.contrato)&&!e.fecha_fin){err.textContent='El término fijo necesita fecha de fin.';return}
   if(/t[eé]rmino fijo/i.test(e.contrato)&&NM.dias360(e.ingreso,e.fecha_fin)>S.params.fijo_max_anios*360){err.textContent=`El término fijo no puede pasar de ${S.params.fijo_max_anios} años.`;return}
@@ -2025,7 +2031,7 @@ function pDesprendible(){
   if(run){const f=run.filas.find(x=>x.empId===d.emp);r=f.r;per=run;info=f}else{const e=S.empleados.find(x=>x.id===d.emp);r=res(e);per=S.periodo;info=e}
   const dr=(l,v,c='var(--soft)',t)=>v||t?`<div class="dr ${t?'dr-tot':''}"><span>${l}</span><span style="color:${c};font-weight:${t?800:500}">${fmt(v)}</span></div>`:'';
   F.innerHTML=top+selector+`
-  <div class="dp"><div class="dh"><img src="${logoSrc()}" alt="SENA"/><div><div style="color:#fff;font-size:13px;font-weight:800">${esc(S.params.empresa||'Empresa')}</div><div style="color:rgba(255,255,255,.7);font-size:10px">NIT: ${esc(S.params.nit)} · Período: ${fF(per.desde)} al ${fF(per.hasta)}${run?' · Nómina cerrada':''}</div></div></div>
+  <div class="dp"><div class="dh"><img src="${esc(logoSrc())}" alt="SENA"/><div><div style="color:#fff;font-size:13px;font-weight:800">${esc(S.params.empresa||'Empresa')}</div><div style="color:rgba(255,255,255,.7);font-size:10px">NIT: ${esc(S.params.nit)} · Período: ${fF(per.desde)} al ${fF(per.hasta)}${run?' · Nómina cerrada':''}</div></div></div>
   <div class="db"><div class="di" style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 12px;font-size:12px"><strong>Empleado:</strong><span style="font-weight:700;color:var(--azul)">${esc(info.nombre)}</span><strong>Cargo:</strong><span>${esc(info.cargo)}</span><strong>Salario base:</strong><span style="color:var(--verde);font-weight:700">${fmt(info.salario)}</span><strong>Riesgo ARL:</strong><span>${esc(info.riesgo)}</span><strong>Días pagados:</strong><span>${r.diasPag}</span><strong>IBC:</strong><span style="font-weight:700">${fmt(r.ibc)}</span><strong>Vacaciones:</strong><span>${r.vacCal?`${r.vacHab} días hábiles / ${r.vacCal} calendario`:'Sin vacaciones en el periodo'}</span></div>
   ${r.domHoy.length?`<div class="alert-warn">Descansos descontados: ${r.domHoy.map(x=>fF(x.fecha)).join(', ')}.</div>`:''}${r.domPend.length?`<div class="alert-info">Descanso que se descuenta en la siguiente nómina: ${r.domPend.map(x=>fF(x.fecha)).join(', ')}.</div>`:''}
   <div class="dc3"><div><div class="dsh" style="background:var(--verde)">DEVENGADOS</div><div class="dsb">${dr('Sueldo',r.sueldo,'var(--verde)')}${dr('Permisos pagados',r.permPago)}${dr(auxEtiqueta(info),r.auxT,'var(--azul-c)')}${dr('Inc. empresa',r.incEmp,'var(--naranja)')}${dr('Inc. EPS',r.incEPS+r.inc50,'var(--naranja)')}${dr('Inc. ARL',r.incARL,'var(--naranja)')}${dr('Licencia',r.licMat)}${dr('Vacaciones'+(r.vacHab?' ('+r.vacHab+' d. háb.)':''),r.vacP)}${dr('H.E. Diurna',r.he_d,'var(--naranja)')}${dr('H.E. Nocturna',r.he_n,'var(--naranja)')}${dr('H.E. Dom/Fest',r.he_dd+r.he_nd,'var(--naranja)')}${dr('Recargo Noct.',r.rec_n,'var(--naranja)')}${dr('Recargo Dom/Fest',r.rec_dd+r.rec_nd+r.rec_ddc+r.rec_ndc+r.rec_dh+r.rec_nh,'var(--naranja)')}${dr('Comisiones',r.com,'var(--verde)')}${dr('Bonificación salarial',r.bonifS,'var(--verde)')}${dr('Pago no salarial',r.noSal,'var(--verde)')}${dr('TOTAL DEVENGADO',r.dev,'var(--verde)',1)}</div></div>
@@ -2091,11 +2097,11 @@ function pVacaciones(){
     ${sele('Jornada para el conteo','id="v-jornada" onchange="VAC.jornada=this.value;vacRefresh()"',[['lun_sab','Lunes a sábado'],['lun_vie','Lunes a viernes']],VAC.jornada,'Excluye el día de descanso del empleado.')}
     <div><label class="chk" style="margin-top:20px"><input type="checkbox" id="v-manual" ${VAC.manual?'checked':''} onchange="VAC.manual=this.checked;vacRefresh()"/>Definir fecha de fin manual</label><input class="inp inp-sm" id="v-fin" type="date" value="${hasta}" ${VAC.manual?'':'disabled'} onchange="VAC.hasta=this.value;VAC.manual=true;vacRefresh()" style="margin-top:6px"/></div>
     ${campo('Promedio variable mensual (opcional)',`id="v-var" type="number" value="${VAC.varProm}" oninput="VAC.varProm=this.value;vacPreview()"`,'Comisiones y recargos para la base de vacaciones.')}
-    <div style="align-self:end"><div class="nota" id="vac-info"><b>${hb} días hábiles</b> · ${cal} días calendario</div><div class="fila" style="margin-top:8px"><button class="btn" onclick="aplicarVacaciones()">✓ Aplicar vacaciones</button><button class="btn btn-sm btn-gray" onclick="VAC=VAC_DEF();VAC.empId='${esc(e.id)}';pVacaciones()">Limpiar</button></div></div>
+    <div style="align-self:end"><div class="nota" id="vac-info"><b>${hb} días hábiles</b> · ${cal} días calendario</div><div class="fila" style="margin-top:8px"><button class="btn" onclick="aplicarVacaciones()">✓ Aplicar vacaciones</button><button class="btn btn-sm btn-gray" onclick="VAC=VAC_DEF();VAC.empId=${jsq(e.id)};pVacaciones()">Limpiar</button></div></div>
    </div></div>
    <div class="sb"><div class="sbt">Vista previa en la liquidación del periodo</div><div id="vac-prev"></div></div>
   </div>
-  <div class="sb"><div class="sbt">Vacaciones registradas de ${esc(e.nombre)}</div>${regs.length?`<div class="tw"><table><thead><tr><th>Desde</th><th>Hasta</th><th class="d">Días hábiles</th><th class="d">Calendario</th><th class="d">Valor</th><th>Jornada</th><th></th></tr></thead><tbody>${regs.map(v=>{const h=NM.habiles(v.desde,v.hasta,v.jornada,e.dia_descanso),c=NM.dias360(v.desde,v.hasta),val=Math.round(((+e.salario)+(+v.var||0))/30*c);return`<tr><td>${fF(v.desde)}</td><td>${fF(v.hasta)}</td><td class="d">${h}</td><td class="d">${c}</td><td class="d">${fmt(val)}</td><td>${v.jornada==='lun_vie'?'Lun a vie':'Lun a sáb'}</td><td class="no-print"><button class="btn btn-sm btn-red" onclick="quitarVacaciones('${esc(v.id)}')">Quitar</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="nota">No hay solicitudes registradas para este empleado.</p>'}</div>
+  <div class="sb"><div class="sbt">Vacaciones registradas de ${esc(e.nombre)}</div>${regs.length?`<div class="tw"><table><thead><tr><th>Desde</th><th>Hasta</th><th class="d">Días hábiles</th><th class="d">Calendario</th><th class="d">Valor</th><th>Jornada</th><th></th></tr></thead><tbody>${regs.map(v=>{const h=NM.habiles(v.desde,v.hasta,v.jornada,e.dia_descanso),c=NM.dias360(v.desde,v.hasta),val=Math.round(((+e.salario)+(+v.var||0))/30*c);return`<tr><td>${fF(v.desde)}</td><td>${fF(v.hasta)}</td><td class="d">${h}</td><td class="d">${c}</td><td class="d">${fmt(val)}</td><td>${v.jornada==='lun_vie'?'Lun a vie':'Lun a sáb'}</td><td class="no-print"><button class="btn btn-sm btn-red" onclick="quitarVacaciones(${jsq(v.id)})">Quitar</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="nota">No hay solicitudes registradas para este empleado.</p>'}</div>
   <div class="sb"><div class="sbt">Empleados en vacaciones en el periodo abierto (${fF(S.periodo.desde)} al ${fF(S.periodo.hasta)})</div><div id="vac-resumen"></div></div>`;
   vacPreview();pintarResumenVac();
 }
@@ -2175,7 +2181,7 @@ function pPrestaciones(){
   $('f-prestaciones').innerHTML=`<div class="fila ent"><div class="ph" style="margin-bottom:0"><h1 class="pt">Prestaciones sociales</h1></div><div class="fila no-print"><button class="btn btn-blue" onclick="xlsxPrestaciones()">Descargar Excel</button><button class="btn btn-blue" onclick="pdfPrestaciones()">Descargar PDF</button><button class="btn" onclick="window.print()">Imprimir</button></div></div><p class="ps" style="margin-left:0">${nota}</p>
   <div class="sb no-print"><div class="fila"><div class="seg">${[['prima','Prima'],['cesantias','Cesantías'],['vacaciones','Vacaciones']].map(o=>`<button class="${t===o[0]?'act':''}" onclick="S.prestTipo='${o[0]}';pPrestaciones()">${o[1]}</button>`).join('')}</div><label style="margin-left:12px"><span class="fl">Fecha de corte</span><input class="inp inp-sm" type="date" value="${S.prestCorte}" onchange="S.prestCorte=this.value;pPrestaciones()"/></label></div></div>
   <div class="sbt">${tit} al ${fF(S.prestCorte)}</div>
-  <div class="tw"><table><thead><tr><th>Empleado</th><th>Desde</th><th class="d">Variable mensual</th><th class="d">Base</th><th class="d">Días</th>${t==='cesantias'?'<th class="d">Cesantías</th><th class="d">Intereses</th>':''}${t==='vacaciones'?'<th class="d">Causados</th><th class="d">Disfrutados</th><th class="d">Pendientes</th>':''}<th class="d">Valor</th></tr></thead><tbody>${filas.map(f=>f.nota?`<tr><td><b>${esc(f.e.nombre)}</b></td><td colspan="8">${f.nota}</td></tr>`:`<tr><td><b>${esc(f.e.nombre)}</b></td><td>${fF(f.desde)}</td><td class="d"><input type="number" aria-label="Variable mensual" value="${S.prestVar[f.e.id]??Math.round(f.vari)}" class="celda" style="width:96px;text-align:right" onchange="S.prestVar['${esc(f.e.id)}']=this.value;pPrestaciones()"/></td><td class="d">${fmt(f.base)}</td><td class="d">${f.dias}</td>${t==='cesantias'?`<td class="d">${fmt(f.ces)}</td><td class="d">${fmt(f.intereses)}</td>`:''}${t==='vacaciones'?`<td class="d">${f.causados.toFixed(2).replace('.',',')}</td><td class="d">${f.tomados}</td><td class="d">${f.pendientes.toFixed(2).replace('.',',')}</td>`:''}<td class="d"><b>${fmt(f.valor)}</b></td></tr>`).join('')||'<tr><td colspan="9">Sin empleados activos.</td></tr>'}</tbody><tfoot><tr><td colspan="${t==='prima'?5:t==='cesantias'?7:8}">Total</td><td class="d">${fmt(tot)}</td></tr></tfoot></table></div>
+  <div class="tw"><table><thead><tr><th>Empleado</th><th>Desde</th><th class="d">Variable mensual</th><th class="d">Base</th><th class="d">Días</th>${t==='cesantias'?'<th class="d">Cesantías</th><th class="d">Intereses</th>':''}${t==='vacaciones'?'<th class="d">Causados</th><th class="d">Disfrutados</th><th class="d">Pendientes</th>':''}<th class="d">Valor</th></tr></thead><tbody>${filas.map(f=>f.nota?`<tr><td><b>${esc(f.e.nombre)}</b></td><td colspan="8">${esc(f.nota)}</td></tr>`:`<tr><td><b>${esc(f.e.nombre)}</b></td><td>${fF(f.desde)}</td><td class="d"><input type="number" aria-label="Variable mensual" value="${S.prestVar[f.e.id]??Math.round(f.vari)}" class="celda" style="width:96px;text-align:right" onchange="S.prestVar[${jsq(f.e.id)}]=this.value;pPrestaciones()"/></td><td class="d">${fmt(f.base)}</td><td class="d">${f.dias}</td>${t==='cesantias'?`<td class="d">${fmt(f.ces)}</td><td class="d">${fmt(f.intereses)}</td>`:''}${t==='vacaciones'?`<td class="d">${f.causados.toFixed(2).replace('.',',')}</td><td class="d">${f.tomados}</td><td class="d">${f.pendientes.toFixed(2).replace('.',',')}</td>`:''}<td class="d"><b>${fmt(f.valor)}</b></td></tr>`).join('')||'<tr><td colspan="9">Sin empleados activos.</td></tr>'}</tbody><tfoot><tr><td colspan="${t==='prima'?5:t==='cesantias'?7:8}">Total</td><td class="d">${fmt(tot)}</td></tr></tfoot></table></div>
   <p class="nota" style="margin-top:8px">El variable mensual sale de las nóminas cerradas. Si no hay historial, escríbalo a mano. Solo cuenta extras, recargos, comisiones y bonificación salarial${t==='vacaciones'?', sin extras ni trabajo en descanso':''}.</p>`;
 }
 
@@ -2217,7 +2223,7 @@ function pLiquidacion(){
 }
 function liqDoc(){
   const I=S.liq,L=NM.liquidar(S,I),e=L.e;if(I.pagoDesde>I.retiro)L.adv.push(`Ya hay nómina cerrada hasta después del retiro. Lo pagado de más desde el ${fF(NM.sumaDias(I.retiro,1))} debe descontarse aparte.`);const gr=[...new Set(L.conceptos.map(c=>c.g))];
-  $('liq-doc').innerHTML=`${L.adv.map(a=>`<div class="alert-warn no-print">${esc(a)}</div>`).join('')}<div class="dp" style="margin-top:12px"><div class="dh"><img src="${logoSrc()}" alt="SENA"/><div><div style="color:#fff;font-size:13px;font-weight:800">Liquidación definitiva del contrato</div><div style="color:rgba(255,255,255,.7);font-size:10px">${esc(S.params.empresa||'Empresa')} · NIT ${esc(S.params.nit)}</div></div></div><div class="db"><p class="di"><b>${esc(e.nombre)}</b>, identificación ${esc(e.id)}, ${esc(e.cargo)}.<br>${esc(e.contrato)}${e.integral?' con salario integral':''}. Del ${fF(e.ingreso)} al ${fF(I.retiro)}. Salario ${fmt(e.salario)}.<br>Causa: ${esc(NM.CAUSAS[I.causa])}.</p><div class="tw">
+  $('liq-doc').innerHTML=`${L.adv.map(a=>`<div class="alert-warn no-print">${esc(a)}</div>`).join('')}<div class="dp" style="margin-top:12px"><div class="dh"><img src="${esc(logoSrc())}" alt="SENA"/><div><div style="color:#fff;font-size:13px;font-weight:800">Liquidación definitiva del contrato</div><div style="color:rgba(255,255,255,.7);font-size:10px">${esc(S.params.empresa||'Empresa')} · NIT ${esc(S.params.nit)}</div></div></div><div class="db"><p class="di"><b>${esc(e.nombre)}</b>, identificación ${esc(e.id)}, ${esc(e.cargo)}.<br>${esc(e.contrato)}${e.integral?' con salario integral':''}. Del ${fF(e.ingreso)} al ${fF(I.retiro)}. Salario ${fmt(e.salario)}.<br>Causa: ${esc(NM.CAUSAS[I.causa])}.</p><div class="tw">
   <table style="margin-top:10px"><thead><tr><th>Concepto</th><th>Cómo se calculó</th><th class="d">Valor</th></tr></thead><tbody>${gr.map(g=>`<tr><td colspan="3"><b style="color:var(--verde-o)">${g}</b></td></tr>`+L.conceptos.filter(c=>c.g===g).map(c=>`<tr><td style="white-space:normal">${esc(c.n)}</td><td style="white-space:normal">${esc(c.formula)}</td><td class="d">${fmt(c.valor)}</td></tr>`).join('')).join('')}</tbody><tfoot><tr><td colspan="2">Total a favor</td><td class="d">${fmt(L.totalDev)}</td></tr></tfoot></table></div>
   ${L.ind.valor?'':`<p class="nota">Indemnización: ${esc(L.ind.texto)}</p>`}
   ${L.deducciones.length?`<table style="margin-top:10px"><thead><tr><th>Deducción</th><th class="d">Valor</th></tr></thead><tbody>${L.deducciones.map(d=>`<tr><td>${esc(d[0])}</td><td class="d">${fmt(d[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total deducciones</td><td class="d">${fmt(L.totalDed)}</td></tr></tfoot></table>`:''}

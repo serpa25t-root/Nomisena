@@ -1,7 +1,15 @@
+import calendar
+import logging
+
 from django.shortcuts import render
 from django.contrib import messages
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
+
+from core.sanitize import limpiar_entero, limpiar_texto
+from django.core.exceptions import ValidationError
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -20,23 +28,45 @@ def nomina_calcular(request):
     from core.models import Empleado, PeriodoLiquidacion, DetalleNominas
     error = None
     if request.method == 'POST':
-        doc = request.POST.get('documento')
-        mes = request.POST.get('mes', '')
-        anio = request.POST.get('anio', '')
         try:
-            empleado = Empleado.objects.get(documento=doc, owner=request.user)
-            periodo, created = PeriodoLiquidacion.objects.get_or_create(
-                owner=request.user,
-                mes=int(mes), anio=int(anio),
-                defaults={'fecha_desde': f'{anio}-{mes}-01', 'fecha_hasta': f'{anio}-{mes}-30'}
+            doc = limpiar_texto(
+                request.POST.get('documento'), max_length=20,
+                campo='Documento', permitir_vacio=False,
             )
-            DetalleNominas.objects.get_or_create(
-                empleado=empleado, periodo=periodo,
-                defaults={'fecha': periodo.fecha_desde, 'devengados': 0, 'deducciones': 0, 'liquido': 0, 'estado': 'borrador'}
-            )
-            messages.success(request, 'Cálculo iniciado para el empleado {}'.format(doc))
-        except Empleado.DoesNotExist:
+        except ValidationError:
+            doc = ''
+        if not doc:
             error = 'Empleado no encontrado'
-        except Exception as e:
-            error = f'Error: {str(e)}'
+        else:
+            try:
+                mes = limpiar_entero(request.POST.get('mes'), 1, 12, 'Mes')
+                anio = limpiar_entero(request.POST.get('anio'), 2000, 2100, 'Año')
+            except ValidationError as exc:
+                error = f'Error: {exc.messages[0]}'
+            else:
+                try:
+                    empleado = Empleado.objects.get(documento=doc, owner=request.user)
+                    ultimo_dia = min(30, calendar.monthrange(anio, mes)[1])
+                    periodo, _ = PeriodoLiquidacion.objects.get_or_create(
+                        owner=request.user,
+                        mes=mes, anio=anio,
+                        defaults={
+                            'fecha_desde': f'{anio}-{mes:02d}-01',
+                            'fecha_hasta': f'{anio}-{mes:02d}-{ultimo_dia:02d}',
+                        },
+                    )
+                    DetalleNominas.objects.get_or_create(
+                        empleado=empleado, periodo=periodo,
+                        defaults={
+                            'fecha': periodo.fecha_desde,
+                            'devengados': 0, 'deducciones': 0,
+                            'liquido': 0, 'estado': 'borrador',
+                        },
+                    )
+                    messages.success(request, f'Cálculo iniciado para el empleado {doc}')
+                except Empleado.DoesNotExist:
+                    error = 'Empleado no encontrado'
+                except Exception:
+                    logger.exception("Error calculando nómina")
+                    error = 'Error: no se pudo procesar la solicitud.'
     return render(request, 'nomina/calcular.html', {'error': error})

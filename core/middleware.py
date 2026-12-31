@@ -1,6 +1,82 @@
+import hashlib
+import time
+
 from django.conf import settings
+from django.core.cache import cache
+from django.http import JsonResponse
 
 from core.models import Perfil
+
+
+class RateLimitMiddleware:
+    """Límite de peticiones por IP usando la caché de Django.
+
+    - Rutas de autenticación (login, signup, recuperación): límite estricto.
+    - API (/api/): límite medio.
+    - Resto de la aplicación: límite general.
+
+    Devuelve HTTP 429 con cabecera ``Retry-After`` al superar el límite.
+    """
+
+    AUTH_PREFIXES = (
+        '/accounts/login/',
+        '/accounts/signup/',
+        '/accounts/password/',
+        '/accounts/google/',
+        '/accounts/confirm-email/',
+        '/accounts/reset/',
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    @staticmethod
+    def _client_ip(request):
+        # No se confía en X-Forwarded-For por defecto (spoofing). Si hay un
+        # proxy inverso confiable, configurar REMOTE_ADDR en el servidor.
+        return request.META.get('REMOTE_ADDR') or 'unknown'
+
+    def _bucket(self, request):
+        path = request.path_info or '/'
+        if path.startswith(self.AUTH_PREFIXES):
+            limit, window = getattr(settings, 'RATE_LIMIT_AUTH', (30, 300))
+            return 'auth', limit, window
+        if path.startswith('/api/'):
+            limit, window = getattr(settings, 'RATE_LIMIT_API', (60, 60))
+            return 'api', limit, window
+        limit, window = getattr(settings, 'RATE_LIMIT_GENERAL', (600, 60))
+        return 'general', limit, window
+
+    def __call__(self, request):
+        bucket, limit, window = self._bucket(request)
+        now = int(time.time())
+        raw = f'{bucket}:{self._client_ip(request)}:{now // window}'
+        cache_key = 'ratelimit:' + hashlib.sha256(raw.encode('utf-8')).hexdigest()[:40]
+        try:
+            if cache.add(cache_key, 1, timeout=window):
+                hits = 1
+            else:
+                hits = cache.incr(cache_key)
+        except ValueError:
+            cache.set(cache_key, 1, timeout=window)
+            hits = 1
+        except Exception:
+            # Si la caché falla, no se bloquea la aplicación.
+            return self.get_response(request)
+
+        if hits > limit:
+            retry_after = max(1, window - (now % window))
+            response = JsonResponse(
+                {'ok': False, 'mensaje': 'Demasiadas peticiones. Intente de nuevo más tarde.'},
+                status=429,
+            )
+            response['Retry-After'] = str(retry_after)
+            response['Cache-Control'] = 'no-store'
+            return response
+
+        response = self.get_response(request)
+        response.setdefault('X-RateLimit-Limit', str(limit))
+        return response
 
 
 class SecurityHeadersMiddleware:

@@ -7,7 +7,7 @@ Este proyecto ya tiene el cliente y el código de persistencia. Para activarlo f
 2. Ve a **SQL Editor** → **New query**.
 3. Pega todo el contenido de `supabase/schema.sql` y pulsa **Run**.
    - Crea la tabla `public.estado_app` con RLS por usuario (`auth.uid()`).
-   - Crea el bucket `logos-empresa` (PNG, JPG, SVG, WebP; máx. 2 MB) y sus políticas.
+   - Crea el bucket `logos-empresa` (PNG, JPG, WebP; máx. 2 MB) y sus políticas.
 
 ## 2. Habilitar Google OAuth en Supabase Auth
 1. **Authentication → Providers → Google**: actívalo y completa `Client ID` y `Client Secret` (los mismos de `.env`, de Google Cloud Console).

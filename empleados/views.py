@@ -3,11 +3,10 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.contrib import messages
 from .forms import EmpleadoForm, EmpleadoBusquedaForm
-from .models import Empleado
 from .services import (
     crear_empleado, actualizar_empleado, obtener_empleado,
     eliminar_empleado, contar_empleados_activos,
-    contar_empleados_totales
+    contar_empleados_totales, listar_empleados
 )
 
 
@@ -16,24 +15,22 @@ from .services import (
 def empleado_listado(request):
     """Listado de empleados con búsqueda y filtros."""
     form_busqueda = EmpleadoBusquedaForm(request.GET or None)
-    empleados = Empleado.objects.filter(owner=request.user)
-
+    filtros = {}
     if form_busqueda.is_valid():
         data_limpio = form_busqueda.cleaned_data
         if data_limpio.get('query'):
-            empleados = empleados.filter(
-                documento__icontains=data_limpio['query']
-            ) | empleados.filter(nombre__icontains=data_limpio['query'])
+            filtros['query'] = data_limpio['query']
         if data_limpio.get('tipo_contrato'):
-            empleados = empleados.filter(tipo_contrato=data_limpio['tipo_contrato'])
+            filtros['tipo_contrato'] = data_limpio['tipo_contrato']
         if data_limpio.get('retirado') != '':
-            empleados = empleados.filter(retirado=data_limpio['retirado'] == 'True')
+            filtros['retirado'] = data_limpio['retirado'] == 'True'
+    empleados = listar_empleados(filtros, owner=request.user)
 
     total = contar_empleados_totales(request.user)
     activos = contar_empleados_activos(request.user)
 
     return render(request, 'empleados/listado.html', {
-        'empleados': empleados.distinct(),
+        'empleados': empleados,
         'form_busqueda': form_busqueda,
         'total': total,
         'activos': activos,

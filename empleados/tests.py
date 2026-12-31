@@ -326,6 +326,15 @@ class EmpleadoBusquedaFormTests(SimpleTestCase):
 
 
 class EmpleadoServicesTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.owner = get_user_model().objects.create_user(
+            username='dueno',
+            email='dueno@example.com',
+            password='ClaveSegura123',
+        )
+
     def _data(self, **overrides):
         data = {
             'documento': '1234567',
@@ -344,7 +353,7 @@ class EmpleadoServicesTests(TestCase):
         return data
 
     def test_crear_empleado_exitoso(self):
-        empleado, error = crear_empleado(self._data())
+        empleado, error = crear_empleado(self._data(), owner=self.owner)
 
         self.assertIsNone(error)
         self.assertIsNotNone(empleado)
@@ -363,17 +372,17 @@ class EmpleadoServicesTests(TestCase):
         self.assertEqual(empleado.fecha_retiro, date(2025, 6, 30))
 
     def test_crear_empleado_retirado(self):
-        empleado, error = crear_empleado(self._data(retirado=True))
+        empleado, error = crear_empleado(self._data(retirado=True), owner=self.owner)
         self.assertIsNone(error)
         self.assertTrue(empleado.retirado)
 
     def test_crear_empleado_retirado_explicito_false(self):
-        empleado, error = crear_empleado(self._data(retirado=False))
+        empleado, error = crear_empleado(self._data(retirado=False), owner=self.owner)
         self.assertIsNone(error)
         self.assertFalse(empleado.retirado)
 
     def test_crear_empleado_con_datos_minimos(self):
-        empleado, error = crear_empleado({'documento': '1234567', 'nombre': 'Ana'})
+        empleado, error = crear_empleado({'documento': '1234567', 'nombre': 'Ana'}, owner=self.owner)
 
         self.assertIsNone(error)
         empleado.refresh_from_db()
@@ -386,21 +395,21 @@ class EmpleadoServicesTests(TestCase):
 
     def test_crear_empleado_salario_vacio_o_cero(self):
         empleado, error = crear_empleado(
-            {'documento': '1234567', 'nombre': 'Ana', 'salario_base': ''}
+            {'documento': '1234567', 'nombre': 'Ana', 'salario_base': ''}, owner=self.owner
         )
         self.assertIsNone(error)
         self.assertEqual(empleado.salario_base, 0)
 
         empleado2, error2 = crear_empleado(
-            {'documento': '7654321', 'nombre': 'Luis', 'salario_base': 0}
+            {'documento': '7654321', 'nombre': 'Luis', 'salario_base': 0}, owner=self.owner
         )
         self.assertIsNone(error2)
         self.assertEqual(empleado2.salario_base, 0)
 
     def test_crear_empleado_documento_duplicado(self):
-        crear_empleado(self._data())
+        crear_empleado(self._data(), owner=self.owner)
         with transaction.atomic():
-            empleado, error = crear_empleado(self._data(nombre='Otra Persona'))
+            empleado, error = crear_empleado(self._data(nombre='Otra Persona'), owner=self.owner)
 
         self.assertIsNone(empleado)
         self.assertIsNotNone(error)
@@ -409,7 +418,7 @@ class EmpleadoServicesTests(TestCase):
     def test_crear_empleado_fecha_invalida(self):
         with transaction.atomic():
             empleado, error = crear_empleado(
-                self._data(fecha_ingreso='fecha-invalida')
+                self._data(fecha_ingreso='fecha-invalida'), owner=self.owner
             )
 
         self.assertIsNone(empleado)
@@ -417,7 +426,7 @@ class EmpleadoServicesTests(TestCase):
         self.assertEqual(Empleado.objects.count(), 0)
 
     def test_actualizar_empleado_exitoso(self):
-        empleado, _ = crear_empleado(self._data())
+        empleado, _ = crear_empleado(self._data(), owner=self.owner)
         nuevos_datos = {
             'documento': '7654321',
             'nombre': 'Ana Gómez',
@@ -433,7 +442,7 @@ class EmpleadoServicesTests(TestCase):
             'fecha_retiro': date(2025, 12, 31),
         }
 
-        actualizado, error = actualizar_empleado(empleado.pk, nuevos_datos)
+        actualizado, error = actualizar_empleado(empleado.pk, nuevos_datos, owner=self.owner)
 
         self.assertIsNone(error)
         self.assertEqual(actualizado.pk, empleado.pk)
@@ -452,9 +461,9 @@ class EmpleadoServicesTests(TestCase):
         self.assertEqual(actualizado.fecha_retiro, date(2025, 12, 31))
 
     def test_actualizar_empleado_parcial_conserva_datos(self):
-        empleado, _ = crear_empleado(self._data(retirado=True))
+        empleado, _ = crear_empleado(self._data(retirado=True), owner=self.owner)
 
-        actualizado, error = actualizar_empleado(empleado.pk, {'nombre': 'Ana Gómez'})
+        actualizado, error = actualizar_empleado(empleado.pk, {'nombre': 'Ana Gómez'}, owner=self.owner)
 
         self.assertIsNone(error)
         actualizado.refresh_from_db()
@@ -467,28 +476,28 @@ class EmpleadoServicesTests(TestCase):
         self.assertEqual(actualizado.fecha_ingreso, date(2024, 1, 15))
 
     def test_actualizar_empleado_retirado_false(self):
-        empleado, _ = crear_empleado(self._data(retirado=True))
+        empleado, _ = crear_empleado(self._data(retirado=True), owner=self.owner)
 
-        actualizado, error = actualizar_empleado(empleado.pk, {'retirado': False})
+        actualizado, error = actualizar_empleado(empleado.pk, {'retirado': False}, owner=self.owner)
 
         self.assertIsNone(error)
         actualizado.refresh_from_db()
         self.assertFalse(actualizado.retirado)
 
     def test_actualizar_empleado_retirado_true(self):
-        empleado, _ = crear_empleado(self._data(retirado=False))
+        empleado, _ = crear_empleado(self._data(retirado=False), owner=self.owner)
 
-        actualizado, error = actualizar_empleado(empleado.pk, {'retirado': True})
+        actualizado, error = actualizar_empleado(empleado.pk, {'retirado': True}, owner=self.owner)
 
         self.assertIsNone(error)
         actualizado.refresh_from_db()
         self.assertTrue(actualizado.retirado)
 
     def test_actualizar_empleado_salario_vacio_conserva_el_actual(self):
-        empleado, _ = crear_empleado(self._data())
+        empleado, _ = crear_empleado(self._data(), owner=self.owner)
 
         actualizado, error = actualizar_empleado(
-            empleado.pk, {'salario_base': '', 'nombre': 'Otro'}
+            empleado.pk, {'salario_base': '', 'nombre': 'Otro'}, owner=self.owner
         )
 
         self.assertIsNone(error)
@@ -496,18 +505,18 @@ class EmpleadoServicesTests(TestCase):
         self.assertEqual(actualizado.salario_base, Decimal('2500000.00'))
 
     def test_actualizar_empleado_no_encontrado(self):
-        actualizado, error = actualizar_empleado(999999, {'nombre': 'Nadie'})
+        actualizado, error = actualizar_empleado(999999, {'nombre': 'Nadie'}, owner=self.owner)
 
         self.assertIsNone(actualizado)
         self.assertEqual(error, 'Empleado no encontrado')
 
     def test_actualizar_empleado_documento_duplicado(self):
-        crear_empleado(self._data())
-        otro, _ = crear_empleado(self._data(documento='7654321', nombre='Luis'))
+        crear_empleado(self._data(), owner=self.owner)
+        otro, _ = crear_empleado(self._data(documento='7654321', nombre='Luis'), owner=self.owner)
 
         with transaction.atomic():
             actualizado, error = actualizar_empleado(
-                otro.pk, {'documento': '1234567'}
+                otro.pk, {'documento': '1234567'}, owner=self.owner
             )
 
         self.assertIsNone(actualizado)
@@ -516,48 +525,48 @@ class EmpleadoServicesTests(TestCase):
         self.assertEqual(otro.documento, '7654321')
 
     def test_obtener_empleado_encontrado(self):
-        empleado, _ = crear_empleado(self._data())
+        empleado, _ = crear_empleado(self._data(), owner=self.owner)
 
-        encontrado, error = obtener_empleado('1234567')
+        encontrado, error = obtener_empleado('1234567', owner=self.owner)
 
         self.assertIsNone(error)
         self.assertEqual(encontrado.pk, empleado.pk)
 
     def test_obtener_empleado_no_encontrado(self):
-        encontrado, error = obtener_empleado('0000000')
+        encontrado, error = obtener_empleado('0000000', owner=self.owner)
 
         self.assertIsNone(encontrado)
         self.assertEqual(error, 'Empleado no encontrado')
 
     def _crear_varios(self):
-        crear_empleado({'documento': '1000001', 'nombre': 'Ana', 'tipo_contrato': 'CC'})
-        crear_empleado({'documento': '1000002', 'nombre': 'Luis', 'tipo_contrato': 'AP'})
+        crear_empleado({'documento': '1000001', 'nombre': 'Ana', 'tipo_contrato': 'CC'}, owner=self.owner)
+        crear_empleado({'documento': '1000002', 'nombre': 'Luis', 'tipo_contrato': 'AP'}, owner=self.owner)
         crear_empleado({
             'documento': '2000001', 'nombre': 'Marta', 'tipo_contrato': 'CC',
             'retirado': True,
-        })
+        }, owner=self.owner)
         crear_empleado({
             'documento': '2000002', 'nombre': 'Carlos', 'tipo_contrato': 'OT',
             'retirado': True,
-        })
+        }, owner=self.owner)
 
     def test_listar_empleados_sin_filtros(self):
         self._crear_varios()
 
-        nombres = list(listar_empleados().values_list('nombre', flat=True))
+        nombres = list(listar_empleados(owner=self.owner).values_list('nombre', flat=True))
 
         self.assertEqual(nombres, ['Ana', 'Carlos', 'Luis', 'Marta'])
 
     def test_listar_empleados_sin_filtros_none(self):
         self._crear_varios()
-        self.assertEqual(listar_empleados(None).count(), 4)
-        self.assertEqual(listar_empleados({}).count(), 4)
+        self.assertEqual(listar_empleados(None, owner=self.owner).count(), 4)
+        self.assertEqual(listar_empleados({}, owner=self.owner).count(), 4)
 
     def test_listar_empleados_por_retirado(self):
         self._crear_varios()
 
-        activos = list(listar_empleados({'retirado': False}).values_list('nombre', flat=True))
-        retirados = list(listar_empleados({'retirado': True}).values_list('nombre', flat=True))
+        activos = list(listar_empleados({'retirado': False}, owner=self.owner).values_list('nombre', flat=True))
+        retirados = list(listar_empleados({'retirado': True}, owner=self.owner).values_list('nombre', flat=True))
 
         self.assertEqual(activos, ['Ana', 'Luis'])
         self.assertEqual(retirados, ['Carlos', 'Marta'])
@@ -566,7 +575,7 @@ class EmpleadoServicesTests(TestCase):
         self._crear_varios()
 
         nombres = list(
-            listar_empleados({'tipo_contrato': 'CC'}).values_list('nombre', flat=True)
+            listar_empleados({'tipo_contrato': 'CC'}, owner=self.owner).values_list('nombre', flat=True)
         )
 
         self.assertEqual(nombres, ['Ana', 'Marta'])
@@ -574,20 +583,20 @@ class EmpleadoServicesTests(TestCase):
     def test_listar_empleados_por_query_en_nombre(self):
         self._crear_varios()
 
-        nombres = list(listar_empleados({'query': 'mar'}).values_list('nombre', flat=True))
+        nombres = list(listar_empleados({'query': 'mar'}, owner=self.owner).values_list('nombre', flat=True))
 
         self.assertEqual(nombres, ['Marta'])
 
     def test_listar_empleados_por_query_en_documento(self):
         self._crear_varios()
 
-        nombres = list(listar_empleados({'query': '100'}).values_list('nombre', flat=True))
+        nombres = list(listar_empleados({'query': '100'}, owner=self.owner).values_list('nombre', flat=True))
 
         self.assertEqual(nombres, ['Ana', 'Luis'])
 
     def test_listar_empleados_por_query_sin_resultados(self):
         self._crear_varios()
-        self.assertEqual(listar_empleados({'query': 'zzzz'}).count(), 0)
+        self.assertEqual(listar_empleados({'query': 'zzzz'}, owner=self.owner).count(), 0)
 
     def test_listar_empleados_con_filtros_combinados(self):
         self._crear_varios()
@@ -595,36 +604,36 @@ class EmpleadoServicesTests(TestCase):
         nombres = list(
             listar_empleados({
                 'query': '100', 'tipo_contrato': 'CC', 'retirado': False,
-            }).values_list('nombre', flat=True)
+            }, owner=self.owner).values_list('nombre', flat=True)
         )
 
         self.assertEqual(nombres, ['Ana'])
 
     def test_eliminar_empleado_exitoso(self):
-        crear_empleado(self._data())
+        crear_empleado(self._data(), owner=self.owner)
 
-        eliminado, error = eliminar_empleado('1234567')
+        eliminado, error = eliminar_empleado('1234567', owner=self.owner)
 
         self.assertTrue(eliminado)
         self.assertIsNone(error)
         self.assertFalse(Empleado.objects.filter(documento='1234567').exists())
 
     def test_eliminar_empleado_no_encontrado(self):
-        eliminado, error = eliminar_empleado('0000000')
+        eliminado, error = eliminar_empleado('0000000', owner=self.owner)
 
         self.assertFalse(eliminado)
         self.assertEqual(error, 'Empleado no encontrado')
 
     def test_contar_empleados(self):
-        self.assertEqual(contar_empleados_totales(), 0)
-        self.assertEqual(contar_empleados_activos(), 0)
+        self.assertEqual(contar_empleados_totales(owner=self.owner), 0)
+        self.assertEqual(contar_empleados_activos(owner=self.owner), 0)
 
-        crear_empleado({'documento': '1000001', 'nombre': 'Ana'})
-        crear_empleado({'documento': '1000002', 'nombre': 'Luis'})
-        crear_empleado({'documento': '1000003', 'nombre': 'Marta', 'retirado': True})
+        crear_empleado({'documento': '1000001', 'nombre': 'Ana'}, owner=self.owner)
+        crear_empleado({'documento': '1000002', 'nombre': 'Luis'}, owner=self.owner)
+        crear_empleado({'documento': '1000003', 'nombre': 'Marta', 'retirado': True}, owner=self.owner)
 
-        self.assertEqual(contar_empleados_totales(), 3)
-        self.assertEqual(contar_empleados_activos(), 2)
+        self.assertEqual(contar_empleados_totales(owner=self.owner), 3)
+        self.assertEqual(contar_empleados_activos(owner=self.owner), 2)
 
 
 class EmpleadoViewsTests(TestCase):
@@ -657,13 +666,13 @@ class EmpleadoViewsTests(TestCase):
         return data
 
     def _crear_varios(self):
-        Empleado.objects.create(
+        Empleado.objects.create(owner=self.user, 
             documento='1000001', nombre='Ana', tipo_contrato='CC', retirado=False
         )
-        Empleado.objects.create(
+        Empleado.objects.create(owner=self.user, 
             documento='1000002', nombre='Luis', tipo_contrato='AP', retirado=False
         )
-        Empleado.objects.create(
+        Empleado.objects.create(owner=self.user, 
             documento='2000001', nombre='Marta', tipo_contrato='CC', retirado=True
         )
 
@@ -825,7 +834,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertEqual(Empleado.objects.count(), 0)
 
     def test_registro_post_duplicado_muestra_error_de_formulario(self):
-        Empleado.objects.create(documento='1234567', nombre='Existente')
+        Empleado.objects.create(owner=self.user, documento='1234567', nombre='Existente')
         response = self.client.post(reverse('empleado_registro'), self._data())
 
         self.assertEqual(response.status_code, 200)
@@ -843,7 +852,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertEqual(Empleado.objects.count(), 0)
 
     def test_editar_get_muestra_formulario_con_instancia(self):
-        empleado = Empleado.objects.create(
+        empleado = Empleado.objects.create(owner=self.user, 
             documento='1234567', nombre='Ana Torres', salario_base=2500000
         )
         response = self.client.get(reverse('empleado_editar', args=['1234567']))
@@ -863,7 +872,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertIn('Empleado no encontrado', _mensajes(response))
 
     def test_editar_post_valido_actualiza_empleado(self):
-        Empleado.objects.create(
+        Empleado.objects.create(owner=self.user, 
             documento='1234567', nombre='Ana Torres', cargo='Analista',
             salario_base=2500000, tipo_contrato='CC',
         )
@@ -883,7 +892,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertIn('Empleado actualizado correctamente.', _mensajes(response))
 
     def test_editar_post_puede_marcar_retirado(self):
-        Empleado.objects.create(
+        Empleado.objects.create(owner=self.user, 
             documento='1234567', nombre='Ana Torres', salario_base=2500000
         )
 
@@ -896,7 +905,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertTrue(Empleado.objects.get(documento='1234567').retirado)
 
     def test_editar_post_invalido_no_actualiza(self):
-        Empleado.objects.create(
+        Empleado.objects.create(owner=self.user, 
             documento='1234567', nombre='Ana Torres', salario_base=2500000
         )
 
@@ -910,7 +919,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertEqual(Empleado.objects.get(documento='1234567').nombre, 'Ana Torres')
 
     def test_editar_error_del_servicio_muestra_mensaje(self):
-        empleado = Empleado.objects.create(
+        empleado = Empleado.objects.create(owner=self.user, 
             documento='1234567', nombre='Ana Torres', salario_base=2500000
         )
         with patch(
@@ -926,7 +935,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertEqual(empleado.nombre, 'Ana Torres')
 
     def test_borrar_empleado_exitoso(self):
-        Empleado.objects.create(documento='1234567', nombre='Ana Torres')
+        Empleado.objects.create(owner=self.user, documento='1234567', nombre='Ana Torres')
 
         response = self.client.post(
             reverse('empleado_borrar', args=['1234567']), follow=True
@@ -945,7 +954,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertIn('Empleado no encontrado', _mensajes(response))
 
     def test_borrar_solo_acepta_post(self):
-        Empleado.objects.create(documento='1234567', nombre='Ana Torres')
+        Empleado.objects.create(owner=self.user, documento='1234567', nombre='Ana Torres')
 
         response = self.client.get(reverse('empleado_borrar', args=['1234567']))
 
@@ -953,7 +962,7 @@ class EmpleadoViewsTests(TestCase):
         self.assertTrue(Empleado.objects.filter(documento='1234567').exists())
 
     def test_borrar_requiere_login(self):
-        Empleado.objects.create(documento='1234567', nombre='Ana Torres')
+        Empleado.objects.create(owner=self.user, documento='1234567', nombre='Ana Torres')
         self.client.logout()
 
         response = self.client.post(reverse('empleado_borrar', args=['1234567']))

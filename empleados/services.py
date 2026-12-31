@@ -1,5 +1,8 @@
-from django.db import models
+import logging
+
 from .models import Empleado
+
+logger = logging.getLogger(__name__)
 
 
 def _scoped(owner):
@@ -29,8 +32,9 @@ def crear_empleado(data, owner=None):
             fecha_retiro=data.get('fecha_retiro'),
         )
         return empleado, None
-    except Exception as e:
-        return None, str(e)
+    except Exception:
+        logger.exception("Error creando empleado")
+        return None, "No se pudo crear el empleado."
 
 
 def actualizar_empleado(empleado_id, data, owner=None):
@@ -55,8 +59,9 @@ def actualizar_empleado(empleado_id, data, owner=None):
         return empleado, None
     except Empleado.DoesNotExist:
         return None, "Empleado no encontrado"
-    except Exception as e:
-        return None, str(e)
+    except Exception:
+        logger.exception("Error actualizando empleado %s", empleado_id)
+        return None, "No se pudo actualizar el empleado."
 
 
 def obtener_empleado(documento, owner=None):
@@ -68,18 +73,25 @@ def obtener_empleado(documento, owner=None):
 
 
 def listar_empleados(filtros=None, owner=None):
-    """Lista empleados con filtros opcionales."""
+    """Lista empleados con filtros opcionales.
+
+    La búsqueda de texto se hace en Python porque los campos nominales están
+    cifrados y no admiten ``LIKE``/``icontains`` en SQL.
+    """
     qs = _scoped(owner)
     if filtros:
         if 'retirado' in filtros:
             qs = qs.filter(retirado=filtros['retirado'])
         if 'tipo_contrato' in filtros:
             qs = qs.filter(tipo_contrato=filtros['tipo_contrato'])
-        if 'query' in filtros:
-            qs = qs.filter(
-                models.Q(documento__icontains=filtros['query']) |
-                models.Q(nombre__icontains=filtros['query'])
-            )
+        query = str(filtros.get('query') or '').strip().casefold()
+        if query:
+            ids = [
+                empleado.pk for empleado in qs
+                if query in (empleado.documento or '').casefold()
+                or query in (empleado.nombre or '').casefold()
+            ]
+            qs = qs.filter(pk__in=ids)
     return qs.distinct()
 
 
@@ -91,8 +103,9 @@ def eliminar_empleado(documento, owner=None):
         return True, None
     except Empleado.DoesNotExist:
         return False, "Empleado no encontrado"
-    except Exception as e:
-        return False, str(e)
+    except Exception:
+        logger.exception("Error eliminando empleado")
+        return False, "No se pudo eliminar el empleado."
 
 
 def contar_empleados_activos(owner=None):

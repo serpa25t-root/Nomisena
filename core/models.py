@@ -1,5 +1,9 @@
 from django.db import models
+from django.db.models import Q
 from django.conf import settings
+
+from core.crypto import EncryptedTextField
+from core.encrypted_models import EncryptedDocumentoMixin, EncryptedDocumentoQuerySet
 
 
 def logo_empresa_upload_to(instance, filename):
@@ -12,8 +16,8 @@ def logo_empresa_upload_to(instance, filename):
 
 class Empresa(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='empresas', null=True, blank=True, verbose_name='Propietario')
-    nombre = models.CharField('Nombre', max_length=200, default='')
-    nit = models.CharField('NIT', max_length=20, default='')
+    nombre = EncryptedTextField('Nombre', max_length=200, default='')
+    nit = EncryptedTextField('NIT', max_length=20, default='')
     logo = models.FileField('Logo', upload_to=logo_empresa_upload_to, null=True, blank=True)
     color_fondo = models.CharField('Color de fondo', max_length=20, blank=True, default='')
     anio = models.IntegerField('Año', default=2026)
@@ -82,31 +86,39 @@ class Empresa(models.Model):
         return self.nombre or 'Empresa default'
 
 
-class Empleado(models.Model):
+class Empleado(EncryptedDocumentoMixin, models.Model):
     TIPO_CONTRATO_CHOICES = [
         ('CC', 'CC - Contrato de Trabajo'),
         ('AP', 'AP - Aprendiz'),
         ('OT', 'OT - Otro'),
     ]
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='empleados_core', null=True, blank=True, verbose_name='Propietario')
-    documento = models.CharField('Documento', max_length=20)
-    nombre = models.CharField('Nombre', max_length=200)
-    cargo = models.CharField('Cargo', max_length=100, blank=True)
+    documento = EncryptedTextField('Documento', max_length=20)
+    documento_hash = models.CharField('Documento (índice)', max_length=64, editable=False, default='', db_index=True)
+    nombre = EncryptedTextField('Nombre', max_length=200)
+    cargo = EncryptedTextField('Cargo', max_length=100, blank=True)
     salario_base = models.DecimalField('Salario Base', max_digits=15, decimal_places=2, default=0)
-    eps = models.CharField('EPS', max_length=100, blank=True)
-    fondo = models.CharField('Fondo Pensión', max_length=100, blank=True)
-    caja = models.CharField('Caja de Compensación', max_length=100, blank=True)
-    arl = models.CharField('ARL', max_length=100, blank=True)
+    eps = EncryptedTextField('EPS', max_length=100, blank=True)
+    fondo = EncryptedTextField('Fondo Pensión', max_length=100, blank=True)
+    caja = EncryptedTextField('Caja de Compensación', max_length=100, blank=True)
+    arl = EncryptedTextField('ARL', max_length=100, blank=True)
     tipo_contrato = models.CharField('Tipo Contrato', max_length=2, choices=TIPO_CONTRATO_CHOICES, default='CC')
     retirado = models.BooleanField('Retirado', default=False)
     fecha_ingreso = models.DateField('Fecha Ingreso', null=True, blank=True)
     fecha_retiro = models.DateField('Fecha Retiro', null=True, blank=True)
 
+    objects = EncryptedDocumentoQuerySet.as_manager()
+
     class Meta:
         verbose_name = 'Empleado'
         verbose_name_plural = 'Empleados'
         constraints = [
-            models.UniqueConstraint(fields=['owner', 'documento'], name='core_empleado_owner_documento_uniq'),
+            models.UniqueConstraint(fields=['owner', 'documento_hash'], name='core_empleado_owner_documento_uniq'),
+            models.UniqueConstraint(
+                fields=['documento_hash'],
+                condition=Q(owner__isnull=True),
+                name='core_empleado_documento_sin_owner_uniq',
+            ),
         ]
 
     def __str__(self):
@@ -142,7 +154,7 @@ class Perfil(models.Model):
 class Novedad(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='novedades', null=True, blank=True, verbose_name='Propietario')
     tipo = models.CharField('Tipo', max_length=50)
-    descripcion = models.CharField('Descripción', max_length=200, blank=True)
+    descripcion = EncryptedTextField('Descripción', max_length=200, blank=True)
     dias_horas = models.CharField('Días/Horas', max_length=50)
     valor = models.DecimalField('Valor', max_digits=15, decimal_places=2, default=0)
     activo = models.BooleanField('Activo', default=True)

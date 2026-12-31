@@ -1,16 +1,35 @@
 import json
+import logging
 import os
 import re
-from django.http import Http404, HttpResponse, JsonResponse
+
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.conf import settings
 from django.middleware.csrf import get_token
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
-from django.utils.html import escape
+from django.utils.html import escape, strip_tags
 from django.contrib.auth.decorators import login_required
 from .models import Empresa
+
+logger = logging.getLogger(__name__)
+
+_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
+_TEXTO_PROHIBIDO_RE = re.compile(r'[<>]')
+
+
+def _js_json(value):
+    """Serializa JSON de forma segura para incrustar dentro de <script>."""
+    return (
+        json.dumps(value, ensure_ascii=False)
+        .replace('<', '\\u003c')
+        .replace('>', '\\u003e')
+        .replace('&', '\\u0026')
+        .replace('\u2028', '\\u2028')
+        .replace('\u2029', '\\u2029')
+    )
 
 
 def _build_auth_block(request):
@@ -47,20 +66,33 @@ def _build_auth_block(request):
 
 def _build_supabase_config():
     url = os.environ.get('SUPABASE_URL', '')
-    publishable = os.environ.get('SUPABASE_PUBLISHABLE_KEY', '') or os.environ.get('SUPABASE_ANON_KEY', '')
+    publishable = os.environ.get('SUPABASE_PUBLISHABLE_KEY', '')
     bucket = os.environ.get('SUPABASE_STORAGE_BUCKET', 'logos-empresa')
     config = {
         'url': '' if 'TU-PROYECTO' in url else url,
         'publishableKey': publishable,
         'bucket': bucket,
     }
-    return '<script>window.NOMISENA_SUPABASE=' + json.dumps(config, ensure_ascii=False).replace('<', '\\u003c') + ';</script>'
+    return '<script>window.NOMISENA_SUPABASE=' + _js_json(config) + ';</script>'
+
+
+def _state_key(user_id):
+    """Clave derivada por usuario para cifrar el estado sincronizado en Supabase."""
+    import base64
+    import hashlib
+    import hmac
+
+    material = f'nomisena-supabase-state-v1:{user_id}'.encode('utf-8')
+    digest = hmac.new(
+        settings.DATA_ENCRYPTION_KEY.encode('utf-8'), material, hashlib.sha256
+    ).digest()
+    return base64.urlsafe_b64encode(digest).decode('ascii').rstrip('=')
 
 
 def _build_user_context(request):
     csrf = get_token(request)
     if not request.user.is_authenticated:
-        return '<script>window.NOMISENA_USER=null;window.NOMISENA_CSRF=' + json.dumps(csrf) + ';</script>'
+        return '<script>window.NOMISENA_USER=null;window.NOMISENA_CSRF=' + _js_json(csrf) + ';</script>'
     perfil = getattr(request.user, 'perfil', None)
     payload = {
         'id': request.user.id,
@@ -68,8 +100,12 @@ def _build_user_context(request):
         'username': request.user.username or '',
         'nombre': (request.user.get_full_name() or request.user.username or request.user.email or 'Usuario'),
         'rol': (perfil.get_rol_display() if perfil else ('Administrador' if request.user.is_superuser else 'Usuario')),
+        'stateKey': _state_key(request.user.id),
     }
-    return '<script>window.NOMISENA_USER=' + json.dumps(payload, ensure_ascii=False).replace('<', '\\u003c') + ';window.NOMISENA_CSRF=' + json.dumps(csrf) + ';</script>'
+    return (
+        '<script>window.NOMISENA_USER=' + _js_json(payload)
+        + ';window.NOMISENA_CSRF=' + _js_json(csrf) + ';</script>'
+    )
 
 
 @login_required
@@ -109,21 +145,45 @@ ALLOWED_LOGO_EXT = {
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
-    '.svg': 'image/svg+xml',
     '.webp': 'image/webp',
 }
 MAX_LOGO_BYTES = 2 * 1024 * 1024
-
+# Firma binaria (magic bytes) por formato permitido.
+LOGO_FIRMAS = {
+    'image/png': lambda b: b.startswith(b'\x89PNG\r\n\x1a\n'),
+    'image/jpeg': lambda b: b.startswith(b'\xff\xd8\xff'),
+    'image/webp': lambda b: len(b) >= 12 and b[:4] == b'RIFF' and b[8:12] == b'WEBP',
+}
 
 
 def _logo_url(request, empresa):
     if not empresa or not empresa.logo:
         return None
     try:
-        url = empresa.logo.url
+        url = reverse('api_empresa_logo_archivo')
     except Exception:
         return None
+    version = ''
+    try:
+        version = f"?v={int(os.path.getmtime(empresa.logo.path))}"
+    except Exception:
+        version = ''
+    url = f'{url}{version}'
     return request.build_absolute_uri(url) if request else url
+
+
+def _sanitizar_texto(valor, max_len):
+    if not isinstance(valor, str):
+        raise ValueError('El valor debe ser texto.')
+    texto = valor.replace('\x00', '').strip()
+    if _TEXTO_PROHIBIDO_RE.search(texto):
+        raise ValueError('El texto contiene caracteres no permitidos.')
+    texto = strip_tags(texto)
+    # Eliminar caracteres de control (excepto espacios normales)
+    texto = ''.join(ch for ch in texto if ch >= ' ' or ch == '\t')
+    if len(texto) > max_len:
+        raise ValueError(f'El texto no puede superar {max_len} caracteres.')
+    return texto
 
 
 @login_required
@@ -137,19 +197,36 @@ def api_empresa_apariencia(request):
             'color_fondo': empresa.color_fondo or '',
             'logo_url': _logo_url(request, empresa),
         })
-    try:
-        payload = json.loads(request.body.decode('utf-8') or '{}')
-    except Exception:
+
+    content_type = (request.content_type or '').split(';', 1)[0].strip().lower()
+    if content_type == 'application/json':
+        try:
+            payload = json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'ok': False, 'mensaje': 'JSON inválido.'}, status=400)
+    else:
         payload = request.POST
+    if not hasattr(payload, 'get'):
+        return JsonResponse({'ok': False, 'mensaje': 'Datos inválidos.'}, status=400)
+
     nombre = payload.get('nombre')
     color_fondo = payload.get('color_fondo')
     campos = []
-    if nombre is not None:
-        empresa.nombre = str(nombre).strip()[:200]
-        campos.append('nombre')
-    if color_fondo is not None:
-        empresa.color_fondo = str(color_fondo).strip()[:20]
-        campos.append('color_fondo')
+    try:
+        if nombre is not None:
+            empresa.nombre = _sanitizar_texto(nombre, 200)
+            campos.append('nombre')
+        if color_fondo is not None:
+            if not isinstance(color_fondo, str):
+                raise ValueError('Color inválido.')
+            color = color_fondo.strip()
+            if color and not _COLOR_RE.match(color):
+                raise ValueError('El color debe tener formato hexadecimal #RRGGBB.')
+            empresa.color_fondo = color
+            campos.append('color_fondo')
+    except ValueError as exc:
+        return JsonResponse({'ok': False, 'mensaje': str(exc)}, status=400)
+
     if campos:
         empresa.save(update_fields=campos)
     return JsonResponse({
@@ -171,9 +248,23 @@ def api_empresa_logo(request):
     content_type = (getattr(archivo, 'content_type', '') or '').split(';', 1)[0].strip().lower()
     expected_ct = ALLOWED_LOGO_EXT.get(ext)
     if not expected_ct or content_type != expected_ct:
-        return JsonResponse({'ok': False, 'mensaje': 'Formato no admitido. Usa PNG, JPG, SVG o WebP.'}, status=400)
+        return JsonResponse(
+            {'ok': False, 'mensaje': 'Formato no admitido. Usa PNG, JPG o WebP.'},
+            status=400,
+        )
     if archivo.size > MAX_LOGO_BYTES:
         return JsonResponse({'ok': False, 'mensaje': 'La imagen debe pesar menos de 2 MB.'}, status=400)
+    try:
+        cabecera = archivo.read(16)
+        archivo.seek(0)
+    except Exception:
+        return JsonResponse({'ok': False, 'mensaje': 'No se pudo leer el archivo.'}, status=400)
+    validador = LOGO_FIRMAS.get(expected_ct)
+    if not validador or not validador(cabecera):
+        return JsonResponse(
+            {'ok': False, 'mensaje': 'El archivo no es una imagen válida del formato indicado.'},
+            status=400,
+        )
     empresa = _empresa_del_usuario(request.user)
     if empresa.logo:
         try:
@@ -183,6 +274,25 @@ def api_empresa_logo(request):
     empresa.logo = archivo
     empresa.save(update_fields=['logo'])
     return JsonResponse({'ok': True, 'url': _logo_url(request, empresa), 'mensaje': 'Logo guardado en tu cuenta.'})
+
+
+@login_required
+@require_http_methods(['GET'])
+def api_empresa_logo_archivo(request):
+    """Sirve el logo del usuario autenticado sin exponer /media/ públicamente."""
+    empresa = _empresa_del_usuario(request.user)
+    if not empresa or not empresa.logo:
+        raise Http404("Logo no encontrado")
+    ext = os.path.splitext(empresa.logo.name or '')[1].lower()
+    content_type = ALLOWED_LOGO_EXT.get(ext)
+    try:
+        archivo = empresa.logo.open('rb')
+    except Exception:
+        raise Http404("Logo no encontrado")
+    if not content_type:
+        # Archivos heredados (p. ej. SVG): se descargan como binarios, nunca inline.
+        return FileResponse(archivo, as_attachment=True, filename=os.path.basename(empresa.logo.name))
+    return FileResponse(archivo, content_type=content_type)
 
 
 def _strip_template_tags(content):
@@ -197,6 +307,7 @@ def _strip_template_tags(content):
 
 
 @login_required
+@never_cache
 def modulo(request, modulo_name):
     """Vista para mostrar los diferentes módulos de la aplicación."""
     if modulo_name == 'normas':
@@ -225,7 +336,8 @@ def modulo(request, modulo_name):
             return HttpResponse(raw_html, content_type='text/html; charset=utf-8')
         except FileNotFoundError:
             return HttpResponse("Template file not found", status=404)
-        except Exception as e:
-            return HttpResponse(f"Error loading template: {e}", status=500)
+        except Exception:
+            logger.exception("Error cargando la plantilla del módulo %s", modulo_name)
+            return HttpResponse("Error interno al cargar el módulo.", status=500)
     else:
         raise Http404("Módulo no encontrado")

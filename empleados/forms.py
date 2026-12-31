@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
-import re
-from .models import Empleado, valida_documento
+from core.sanitize import limpiar_texto
+from .models import Empleado
 
 
 class EmpleadoForm(forms.ModelForm):
@@ -74,7 +74,7 @@ class EmpleadoForm(forms.ModelForm):
 
     def clean_documento(self):
         """Validación adicional del documento en el formulario."""
-        documento = self.cleaned_data.get('documento')
+        documento = (self.cleaned_data.get('documento') or '').strip()
         if documento:
             qs = Empleado.objects.filter(documento=documento)
             owner = self.owner or getattr(self.instance, 'owner', None)
@@ -85,6 +85,27 @@ class EmpleadoForm(forms.ModelForm):
             if qs.exists():
                 raise ValidationError("Ya existe un empleado con este número de documento.")
         return documento
+
+    def clean_nombre(self):
+        return limpiar_texto(
+            self.cleaned_data.get('nombre'), max_length=200,
+            campo='Nombre', permitir_vacio=False,
+        )
+
+    def clean_cargo(self):
+        return limpiar_texto(self.cleaned_data.get('cargo'), max_length=100, campo='Cargo')
+
+    def clean_eps(self):
+        return limpiar_texto(self.cleaned_data.get('eps'), max_length=100, campo='EPS')
+
+    def clean_fondo(self):
+        return limpiar_texto(self.cleaned_data.get('fondo'), max_length=100, campo='Fondo')
+
+    def clean_caja(self):
+        return limpiar_texto(self.cleaned_data.get('caja'), max_length=100, campo='Caja')
+
+    def clean_arl(self):
+        return limpiar_texto(self.cleaned_data.get('arl'), max_length=100, campo='ARL')
 
 
 class EmpleadoBusquedaForm(forms.Form):

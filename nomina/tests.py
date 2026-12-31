@@ -27,7 +27,8 @@ class NominaTestBase(TestCase):
         self.addCleanup(patcher.stop)
 
         self.empleado = Empleado.objects.create(
-            documento='1234567', nombre='Ana Torres', salario_base=2500000
+            owner=self.user, documento='1234567', nombre='Ana Torres',
+            salario_base=2500000,
         )
 
     def _render_args(self):
@@ -51,15 +52,15 @@ class NominaPeriodosTests(NominaTestBase):
 
     def test_lista_periodos_ordenados_por_anio_y_mes_descendente(self):
         p1 = PeriodoLiquidacion.objects.create(
-            mes=12, anio=2025,
+            owner=self.user, mes=12, anio=2025,
             fecha_desde=date(2025, 12, 1), fecha_hasta=date(2025, 12, 30),
         )
         p2 = PeriodoLiquidacion.objects.create(
-            mes=2, anio=2026,
+            owner=self.user, mes=2, anio=2026,
             fecha_desde=date(2026, 2, 1), fecha_hasta=date(2026, 2, 28),
         )
         p3 = PeriodoLiquidacion.objects.create(
-            mes=1, anio=2026,
+            owner=self.user, mes=1, anio=2026,
             fecha_desde=date(2026, 1, 1), fecha_hasta=date(2026, 1, 30),
         )
 
@@ -153,7 +154,7 @@ class NominaCalcularTests(NominaTestBase):
 
     def test_post_reutiliza_periodo_existente(self):
         periodo = PeriodoLiquidacion.objects.create(
-            mes=3, anio=2026,
+            owner=self.user, mes=3, anio=2026,
             fecha_desde=date(2026, 3, 1), fecha_hasta=date(2026, 3, 15),
         )
 

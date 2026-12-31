@@ -1,7 +1,10 @@
 from django.db import models
+from django.db.models import Q
 import re
 from django.core.exceptions import ValidationError
-from django.core.validators import MinLengthValidator, MaxLengthValidator
+
+from core.crypto import EncryptedTextField
+from core.encrypted_models import EncryptedDocumentoMixin, EncryptedDocumentoQuerySet
 
 
 def valida_documento(value):
@@ -17,8 +20,12 @@ def valida_documento(value):
         raise ValidationError("El documento solo puede contener números y letras.")
 
 
-class Empleado(models.Model):
-    """Modelo que representa un trabajador de la empresa."""
+class Empleado(EncryptedDocumentoMixin, models.Model):
+    """Modelo que representa un trabajador de la empresa.
+
+    Los datos nominales (documento, nombre, cargo, EPS, fondo, caja y ARL)
+    se almacenan cifrados en la base de datos.
+    """
     TIPO_CONTRATO_CHOICES = [
         ('CC', 'CC - Contrato de Trabajo'),
         ('AP', 'AP - Aprendiz'),
@@ -26,31 +33,38 @@ class Empleado(models.Model):
     ]
 
     owner = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='empleados', null=True, blank=True, verbose_name='Propietario')
-    # Validación personalizada para el documento
-    documento = models.CharField(
+    documento = EncryptedTextField(
         'Documento',
         max_length=20,
         validators=[valida_documento],
         help_text="Número de documento de identidad (7-20 caracteres, solo números y letras)"
     )
-    nombre = models.CharField('Nombres', max_length=200)
-    cargo = models.CharField('Cargo', max_length=100, blank=True)
+    documento_hash = models.CharField('Documento (índice)', max_length=64, editable=False, default='', db_index=True)
+    nombre = EncryptedTextField('Nombres', max_length=200)
+    cargo = EncryptedTextField('Cargo', max_length=100, blank=True)
     salario_base = models.DecimalField('Salario Base', max_digits=15, decimal_places=2, default=0)
-    eps = models.CharField('EPS', max_length=100, blank=True)
-    fondo = models.CharField('Fondo Pensión', max_length=100, blank=True)
-    caja = models.CharField('Caja de Compensación', max_length=100, blank=True)
-    arl = models.CharField('ARL', max_length=100, blank=True)
+    eps = EncryptedTextField('EPS', max_length=100, blank=True)
+    fondo = EncryptedTextField('Fondo Pensión', max_length=100, blank=True)
+    caja = EncryptedTextField('Caja de Compensación', max_length=100, blank=True)
+    arl = EncryptedTextField('ARL', max_length=100, blank=True)
     tipo_contrato = models.CharField('Tipo Contrato', max_length=2, choices=TIPO_CONTRATO_CHOICES, default='CC')
     retirado = models.BooleanField('Retirado', default=False)
     fecha_ingreso = models.DateField('Fecha Ingreso', null=True, blank=True)
     fecha_retiro = models.DateField('Fecha Retiro', null=True, blank=True)
+
+    objects = EncryptedDocumentoQuerySet.as_manager()
 
     class Meta:
         verbose_name = 'Empleado'
         verbose_name_plural = 'Empleados'
         ordering = ['nombre']
         constraints = [
-            models.UniqueConstraint(fields=['owner', 'documento'], name='empleados_owner_documento_uniq'),
+            models.UniqueConstraint(fields=['owner', 'documento_hash'], name='empleados_owner_documento_uniq'),
+            models.UniqueConstraint(
+                fields=['documento_hash'],
+                condition=Q(owner__isnull=True),
+                name='empleados_documento_sin_owner_uniq',
+            ),
         ]
 
     def __str__(self):

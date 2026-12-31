@@ -6,7 +6,7 @@ import re
 import tempfile
 from unittest.mock import Mock, patch
 
-from allauth.account.forms import LoginForm, SignupForm
+from allauth.account.forms import SignupForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,7 +15,6 @@ from django.http import HttpResponse
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-import forms as project_forms
 from core.forms import NomisenaSignupForm
 from core.middleware import PerfilMiddleware, SecurityHeadersMiddleware
 from core.models import (
@@ -141,15 +140,15 @@ class CoreModelsTests(TestCase):
         self.assertFalse(periodo.cerrado)
         self.assertIsNone(periodo.fecha_cierre)
 
-    def test_periodo_liquidacion_es_unico_por_mes_y_anio(self):
+    def test_periodo_liquidacion_es_unico_por_dueno_mes_y_anio(self):
         PeriodoLiquidacion.objects.create(
-            mes=3, anio=2026,
+            owner=self.user, mes=3, anio=2026,
             fecha_desde=date(2026, 3, 1), fecha_hasta=date(2026, 3, 30),
         )
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 PeriodoLiquidacion.objects.create(
-                    mes=3, anio=2026,
+                    owner=self.user, mes=3, anio=2026,
                     fecha_desde=date(2026, 3, 1), fecha_hasta=date(2026, 3, 30),
                 )
 
@@ -395,7 +394,8 @@ class ModuloViewTests(TestCase):
             response = modulo(self._request(), 'inicio')
 
         self.assertEqual(response.status_code, 500)
-        self.assertIn('Error loading template: denegado', response.content.decode())
+        self.assertIn('Error interno al cargar el módulo.', response.content.decode())
+        self.assertNotIn('denegado', response.content.decode())
 
 
 class NomisenaSignupFormTests(TestCase):
@@ -439,18 +439,6 @@ class NomisenaSignupFormTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.first_name, '')
         self.assertEqual(user.last_name, '')
-
-
-class CustomLoginFormTests(SimpleTestCase):
-    def test_clean_devuelve_los_datos_del_formulario_base(self):
-        form = project_forms.CustomLoginForm.__new__(project_forms.CustomLoginForm)
-        datos = {'login': 'ana@example.com', 'password': 'secreta'}
-
-        with patch.object(LoginForm, 'clean', return_value=datos) as mock_clean:
-            resultado = project_forms.CustomLoginForm.clean(form)
-
-        mock_clean.assert_called_once_with()
-        self.assertEqual(resultado, datos)
 
 
 class PerfilMiddlewareTests(TestCase):

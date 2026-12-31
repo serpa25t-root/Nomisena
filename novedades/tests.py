@@ -2,7 +2,6 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.test import TestCase
 from django.urls import reverse
@@ -42,8 +41,8 @@ class NovedadListTests(NovedadesTestBase):
         self.mock_render.assert_not_called()
 
     def test_lista_todas_las_novedades(self):
-        n1 = Novedad.objects.create(tipo='HORA_EXTRA', dias_horas='2')
-        n2 = Novedad.objects.create(tipo='BONO', dias_horas='1', valor=50000)
+        n1 = Novedad.objects.create(owner=self.user, tipo='HORA_EXTRA', dias_horas='2')
+        n2 = Novedad.objects.create(owner=self.user, tipo='BONO', dias_horas='1', valor=50000)
 
         response = self.client.get(reverse('novedad_list'))
 
@@ -92,7 +91,7 @@ class NovedadCreateTests(NovedadesTestBase):
         response = self.client.get(reverse('novedad_create'))
 
         self.assertEqual(response.status_code, 200)
-        request, template = self._render_args()
+        request, template, context = self._render_args()
         self.assertEqual(template, 'novedades/form.html')
 
     def test_post_valido_crea_novedad(self):
@@ -143,19 +142,23 @@ class NovedadCreateTests(NovedadesTestBase):
         self.assertFalse(novedad.activo)
 
     def test_post_sin_tipo_falla(self):
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                self.client.post(
-                    reverse('novedad_create'),
-                    {'dias_horas': '1', 'valor': '1000'},
-                )
+        response = self.client.post(
+            reverse('novedad_create'),
+            {'dias_horas': '1', 'valor': '1000'},
+        )
+
         self.assertEqual(Novedad.objects.count(), 0)
+        _, template, context = self._render_args()
+        self.assertEqual(template, 'novedades/form.html')
+        self.assertIn('tipo', context['form'].errors)
+        self.assertEqual(self.mock_render.call_args.kwargs.get('status'), 400)
 
 
 class NovedadUpdateTests(NovedadesTestBase):
     def setUp(self):
         super().setUp()
         self.novedad = Novedad.objects.create(
+            owner=self.user,
             tipo='HORA_EXTRA',
             descripcion='Descripción original',
             dias_horas='2',
@@ -274,6 +277,7 @@ class NovedadDeleteTests(NovedadesTestBase):
     def setUp(self):
         super().setUp()
         self.novedad = Novedad.objects.create(
+            owner=self.user,
             tipo='HORA_EXTRA', dias_horas='2', activo=True
         )
         self.url = reverse('novedad_delete', args=['HORA_EXTRA'])
@@ -332,7 +336,7 @@ class NovedadUrlsTests(NovedadesTestBase):
         )
 
     def test_la_ruta_borrar_tiene_prioridad_sobre_la_de_edicion(self):
-        Novedad.objects.create(tipo='HORA_EXTRA', dias_horas='2')
+        Novedad.objects.create(owner=self.user, tipo='HORA_EXTRA', dias_horas='2')
 
         response = self.client.post(
             reverse('novedad_delete', args=['HORA_EXTRA'])

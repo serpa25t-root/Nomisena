@@ -92,6 +92,85 @@ async function cerrarSesion() {
   return { ok: true };
 }
 
+// Nunca persistir contraseñas del portal de empleados en localStorage ni en Supabase.
+function sanearEstado(estado) {
+  if (!estado || typeof estado !== 'object') return estado;
+  try {
+    const copia = JSON.parse(JSON.stringify(estado));
+    if (Array.isArray(copia.empleados)) {
+      copia.empleados.forEach((e) => {
+        if (e && e.acceso && typeof e.acceso === 'object') delete e.acceso.password;
+      });
+    }
+    return copia;
+  } catch (e) {
+    return estado;
+  }
+}
+
+// Cifrado AES-GCM del estado antes de subirlo a Supabase. La clave por
+// usuario llega derivada del servidor (window.NOMISENA_USER.stateKey).
+function b64ABytes(texto) {
+  const norm = String(texto || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = '='.repeat((4 - (norm.length % 4)) % 4);
+  const bin = atob(norm + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function bytesAB64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+async function claveEstado() {
+  const raw = (window.NOMISENA_USER && window.NOMISENA_USER.stateKey) || '';
+  if (!raw || !window.crypto || !window.crypto.subtle) return null;
+  return window.crypto.subtle.importKey(
+    'raw', b64ABytes(raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']
+  );
+}
+
+async function cifrarEstado(estado) {
+  const limpio = sanearEstado(estado);
+  const key = await claveEstado();
+  if (!key) throw new Error('Cifrado no disponible en este navegador.');
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const plano = new TextEncoder().encode(JSON.stringify(limpio));
+  const cifrado = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plano);
+  return { __enc: 'v1', iv: bytesAB64(iv), data: bytesAB64(new Uint8Array(cifrado)) };
+}
+
+async function descifrarEstado(estado) {
+  if (!estado || typeof estado !== 'object') return null;
+  if (estado.__enc !== 'v1') return sanearEstado(estado);
+  const key = await claveEstado();
+  if (!key) throw new Error('No se pudo descifrar el estado.');
+  const plano = await window.crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: b64ABytes(estado.iv) },
+    key,
+    b64ABytes(estado.data)
+  );
+  return sanearEstado(JSON.parse(new TextDecoder().decode(plano)));
+}
+
+async function subirEstadoCifrado(sb, user, estadoSeguro, extra) {
+  const sobre = await cifrarEstado(estadoSeguro);
+  const fila = {
+    user_id: user.id,
+    estado: sobre,
+    nombre_empresa: String((estadoSeguro.params && estadoSeguro.params.empresa) || ''),
+    logo_url: (estadoSeguro.branding && estadoSeguro.branding.logo) || null,
+    color_fondo: (estadoSeguro.branding && estadoSeguro.branding.fondo) || null,
+    updated_at: new Date().toISOString(),
+  };
+  if (extra) Object.assign(fila, extra);
+  const { error } = await sb.from(TABLA).upsert(fila);
+  if (error) throw error;
+}
+
 function estadoLocal() {
   try {
     return JSON.parse(localStorage.getItem(lsKey()) || 'null');
@@ -104,7 +183,7 @@ function guardarRespaldoLocal(estado) {
   try {
     const id = ownerId();
     if (id) localStorage.setItem(LS_OWNER_KEY, id);
-    localStorage.setItem(lsKey(), JSON.stringify(estado));
+    localStorage.setItem(lsKey(), JSON.stringify(sanearEstado(estado)));
   } catch (e) {}
 }
 
@@ -118,24 +197,22 @@ async function cargarEstado() {
     const { data, error } = await sb.from(TABLA).select('estado').eq('user_id', user.id).maybeSingle();
     if (error) throw error;
     if (data && data.estado) {
-      guardarRespaldoLocal(data.estado);
-      return { ok: true, estado: data.estado, migrado: false };
+      const estadoSeguro = await descifrarEstado(data.estado);
+      if (!estadoSeguro) return { ok: false, motivo: 'error', estado: null };
+      guardarRespaldoLocal(estadoSeguro);
+      // Migrar automáticamente estados antiguos guardados en texto plano.
+      if (data.estado.__enc !== 'v1') {
+        try { await subirEstadoCifrado(sb, user, estadoSeguro); } catch (e) {}
+      }
+      return { ok: true, estado: estadoSeguro, migrado: false };
     }
     // Solo migrar estado local si pertenece explícitamente al mismo dueño actual.
     const local = estadoLocal();
     const owner = ownerId();
     if (local && owner && String(owner) === String((window.NOMISENA_USER && window.NOMISENA_USER.id) || owner)) {
-      const { error: upsertError } = await sb.from(TABLA).upsert({
-        user_id: user.id,
-        estado: local,
-        nombre_empresa: String((local.params && local.params.empresa) || ''),
-        logo_url: (local.branding && local.branding.logo) || null,
-        color_fondo: (local.branding && local.branding.fondo) || null,
-        migrado_local: true,
-        updated_at: new Date().toISOString(),
-      });
-      if (upsertError) throw upsertError;
-      return { ok: true, estado: local, migrado: true };
+      const localSeguro = sanearEstado(local);
+      await subirEstadoCifrado(sb, user, localSeguro, { migrado_local: true });
+      return { ok: true, estado: localSeguro, migrado: true };
     }
     return { ok: true, estado: null, migrado: false };
   } catch (e) {
@@ -144,29 +221,42 @@ async function cargarEstado() {
 }
 
 async function guardarEstado(estado) {
-  guardarRespaldoLocal(estado);
+  const estadoSeguro = sanearEstado(estado);
+  guardarRespaldoLocal(estadoSeguro);
   const sb = getCliente();
   if (!sb) return { ok: false, motivo: 'sin-configuracion' };
   const user = await usuarioActual();
   if (!user) return { ok: false, motivo: 'sin-sesion' };
   try {
-    const { error } = await sb.from(TABLA).upsert({
-      user_id: user.id,
-      estado: estado,
-      nombre_empresa: String((estado.params && estado.params.empresa) || ''),
-      logo_url: (estado.branding && estado.branding.logo) || null,
-      color_fondo: (estado.branding && estado.branding.fondo) || null,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) throw error;
+    await subirEstadoCifrado(sb, user, estadoSeguro);
     return { ok: true };
   } catch (e) {
     return { ok: false, motivo: 'error', error: e };
   }
 }
 
-const TIPOS = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
-const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg', 'image/webp': 'webp' };
+const TIPOS = ['image/png', 'image/jpeg', 'image/webp'];
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+
+async function firmaLogoValida(file, tipo) {
+  try {
+    const buf = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (tipo === 'image/png') {
+      return buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+        && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a;
+    }
+    if (tipo === 'image/jpeg') {
+      return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    }
+    if (tipo === 'image/webp') {
+      const ascii = String.fromCharCode.apply(null, buf);
+      return ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP';
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
 
 async function subirLogo(file) {
   const sb = getCliente();
@@ -175,11 +265,14 @@ async function subirLogo(file) {
   if (!user) return { ok: false, motivo: 'sin-sesion', mensaje: 'No hay sesión de Supabase activa. Inicia sesión en la aplicación y vuelve a intentarlo.' };
   const tipo = TIPOS.includes(file.type)
     ? file.type
-    : (!file.type && /\.(png|jpe?g|svg|webp)$/i.test(file.name || '')
-        ? 'image/' + (/\.svg$/i.test(file.name) ? 'svg+xml' : /\.webp$/i.test(file.name) ? 'webp' : /\.jpe?g$/i.test(file.name) ? 'jpeg' : 'png')
+    : (!file.type && /\.(png|jpe?g|webp)$/i.test(file.name || '')
+        ? 'image/' + (/\.webp$/i.test(file.name) ? 'webp' : /\.jpe?g$/i.test(file.name) ? 'jpeg' : 'png')
         : '');
-  if (!tipo) return { ok: false, motivo: 'formato', mensaje: 'Formato no admitido. Usa PNG, JPG, SVG o WebP.' };
+  if (!tipo) return { ok: false, motivo: 'formato', mensaje: 'Formato no admitido. Usa PNG, JPG o WebP.' };
   if (file.size > 2 * 1024 * 1024) return { ok: false, motivo: 'tamanio', mensaje: 'La imagen debe pesar menos de 2 MB.' };
+  if (!(await firmaLogoValida(file, tipo))) {
+    return { ok: false, motivo: 'formato', mensaje: 'El archivo no es una imagen válida del formato indicado.' };
+  }
   const ruta = `${user.id}/${Date.now()}.${EXT[tipo]}`;
   try {
     const { error } = await sb.storage.from(BUCKET).upload(ruta, file, {
